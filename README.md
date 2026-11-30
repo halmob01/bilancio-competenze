@@ -16,7 +16,7 @@ Applicazione statica per gli studenti IeFP di tutti gli anni (Elettrico, Informa
 
 Ogni sito ha il suo salvataggio sul dispositivo e in alto a sinistra la testata ha sempre «Portale dello studente», che riporta alla pagina iniziale; accanto, il nome del sito riporta alla home del sito (sul telefono, dentro un passo, i due diventano l'anello e «‹»). I siti restano separati: si parlano solo leggendo, su richiesta dello studente, i dati salvati dagli altri nello stesso browser (o da una copia `.json` caricata), senza mai scriverci.
 
-**Prototipo integrato, non ancora collaudato sistematicamente con studenti.** Stato aggiornato al 30/11/2026: [stato e roadmap](docs/STATO-PROTOTIPO.md). Il backend e il pannello docenti sono implementati e collegati ai siti, ma non installati sul server scolastico. Le descrizioni del salvataggio locale e del Foglio Google qui sotto riguardano la modalità statica/legacy; per la modalità autenticata vedere [RIPRESA-BACKEND.md](docs/RIPRESA-BACKEND.md). L'interfaccia usa colori, carattere e sistema dei cerchi del brand kit di AFOL Metropolitana (rosso `#CC0000`, Fira Sans), senza il logo dell'ente, copiato dalla repo `cfp-news` nella skill [`.claude/skills/afol-brand/`](.claude/skills/afol-brand/SKILL.md) e applicato come descritto in [`design.md`](design.md); i contenuti didattici sono una prima stesura da rivedere con i docenti dei tre indirizzi.
+**Prototipo integrato, non ancora collaudato sistematicamente con studenti.** Stato aggiornato al 30/11/2026: [stato e roadmap](docs/STATO-PROTOTIPO.md). Il backend e il pannello docenti sono implementati e collegati ai siti, ma non installati sul server scolastico. Le descrizioni del salvataggio locale e del Foglio Google qui sotto riguardano la modalità statica/legacy; per la modalità autenticata vedere [RIPRESA-BACKEND.md](docs/RIPRESA-BACKEND.md). L'interfaccia usa colori, carattere e sistema dei cerchi del brand kit di AFOL Metropolitana (rosso `#D91A2A`, Fira Sans), senza il logo dell'ente, originariamente copiato dalla repo `cfp-news` nella skill [`.claude/skills/afol-brand/`](.claude/skills/afol-brand/SKILL.md) (copia storica), allineato al manuale 2022 e applicato come descritto in [`design.md`](design.md); i contenuti didattici sono una prima stesura da rivedere con i docenti dei tre indirizzi.
 
 ## Il bilancio (`/bilancio/`)
 
@@ -104,6 +104,6 @@ La PR #31 riporta 167 test superati; non equivale a un collaudo in produzione. L
 - [Diario di bordo del tirocinio e collegamento con bilancio e curriculum](docs/DIARIO.md)
 - [Piano integrato del portale](docs/PIANO-PORTALE.md): server, accesso con QR, portfolio, competenze, lingue, docenti, fasi
 - [Aggiornamenti futuri](docs/FUTURO.md): dettatura vocale, backend di rete, script del foglio
-- [Identità visiva V1](design.md)
+- [Identità visiva V4](design.md)
 - [Raccogliere le risposte in un Foglio Google](docs/FOGLIO-GOOGLE.md)
 - [Stato del prototipo e decisioni aperte](docs/STATO-PROTOTIPO.md)

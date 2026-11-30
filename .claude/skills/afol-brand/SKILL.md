@@ -5,6 +5,8 @@ description: Brand kit di AFOL Metropolitana (colori, carattere Fira Sans, logo,
 
 # Brand kit AFOL Metropolitana
 
+> Nota del 30 novembre 2026: copia storica. Per il portale prevale design.md V4, basato sul Corporate Identity Manual 2022: rosso #D91A2A, Fira Sans con Calibri di riserva, colori di campo #81CBD1 e #78C091. Non usare i vecchi token come riferimento normativo.
+
 AFOL Metropolitana (Agenzia Metropolitana per la Formazione, l'Orientamento e il Lavoro) è l'ente della Città metropolitana di Milano che gestisce scuole di formazione professionale, tra cui il CFP di Rozzano, servizi per il lavoro e orientamento.
 
 Questa skill raccoglie la sua identità visiva e verbale con codici, misure e regole d'uso, ricavati dalla presentazione `presentazione/` di questa repo e dall'analisi di sito, logo e social AFOL (novembre 2026).

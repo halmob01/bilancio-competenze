@@ -2,7 +2,7 @@
 
 **Stato:** V4, 30 novembre 2026 (senza logo AFOL, nuovo sfondo e nuova impaginazione). Sostituisce la V1 (palette Babel e tipografia di sito-filosofia).
 **Fonte del brand:** Corporate Identity Manual AFOL, febbraio 2022, secondo la skill aggiornata nella repository privata di comunicazione. La copia locale della skill del 26/11 è storica; in caso di divergenza prevalgono le regole sintetizzate qui. Il PDF e gli asset privati non sono ripubblicati.
-**Vale per:** pagina iniziale, bilancio (`/bilancio/`), curriculum (`/cv/`), diario (`/diario/`) portfolio, orientamento, pannello docenti e la pagina Apps Script (`apps-script/Index.html`).
+**Vale per:** pagina iniziale, bilancio (`/bilancio/`), curriculum (`/cv/`), diario (`/diario/`), portfolio, orientamento, pannello docenti e la pagina Apps Script (`apps-script/Index.html`).
 
 ## 1. Architettura di marca
 
@@ -82,7 +82,7 @@ Le sei regole di `reference/cerchi.md`: tratto uniforme (la parete dell'anello �
 - **Pulsante principale**: fondo rosso, testo bianco 600, angoli 6 px, altezza 48 px; hover con segnale non cromatico, mantenendo il rosso istituzionale. Sul rosso è invertito.
 - **Pulsante secondario**: bordo 2 px rosso, testo rosso, fondo trasparente; hover fondo rosato.
 - **Fuoco da tastiera**: contorno 3 px `#1A1A1A` staccato di 2 px (bianco sulla fascia rossa).
-- **Testata**: bianca, filetto rosso di 4 px in alto, «← Tutti i percorsi», segno e nome del sito in 800.
+- **Testata**: bianca, filetto rosso di 4 px in alto, «Portale dello studente», segno e nome del sito.
 - **Schede**: bianche con bordo 1 px `#CCCCCC`, angoli 6 px; la scheda aperta e il dossier hanno il filetto rosso in alto di 6 px.
 - **Aiuto**: nota a margine con filetto rosso di 3 px, senza fondo. **Suggerimenti mentre si scrive**: fondo rosato con filetto rosso.
 - **Scelte**: righe su fondo grigio chiaro senza bordo; scelta attiva bianca con bordo rosso, testo in grassetto, radio come anello rosso pieno.
@@ -93,7 +93,7 @@ Restano esclusi: badge, punteggi, confetti, mascotte, foto stock, sfumature, omb
 ## 7. Accessibilità (verificata sui contrasti della skill)
 
 - `#D91A2A` su bianco 5,08:1 e su `#F5F5F5` 4,66:1: va bene anche per testo normale (occhielli, link).
-- Bianco su `#D91A2A` 5,89:1: pulsanti e piè di pagina.
+- Bianco su `#D91A2A` 5,08:1: pulsanti e piè di pagina.
 - `#333333` su bianco 12,6:1; `#666666` su bianco 5,7:1.
 - Bordi dei campi a 3,4:1; target di almeno 44 px; percorso completo da tastiera.
 - Gli SVG decorativi dei cerchi sono sfondi CSS, quindi ignorati dagli screen reader.
@@ -103,7 +103,7 @@ Restano esclusi: badge, punteggi, confetti, mascotte, foto stock, sfumature, omb
 - `css/tokens.css`: token AFOL e ruoli (`--c-*`) usati dall'interfaccia, `@font-face`.
 - `css/stile.css`: componenti, stampa del dossier e del curriculum.
 - `img/`: icona dei siti, catena dei cerchi (rossa e bianca), logo Europass del curriculum.
-- `.claude/skills/afol-brand/`: il brand kit completo, da consultare per qualsiasi nuovo materiale (anche social, video, slide).
+- `.claude/skills/afol-brand/`: copia storica del brand kit: per il portale prevale questo documento.
 
 ## 9. Allineamento al manuale 2022
 

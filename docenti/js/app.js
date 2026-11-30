@@ -277,29 +277,44 @@
       if (!g) { g = { titolo: c.gruppo, voci: [] }; gruppi.push(g); }
       g.voci.push(c);
     });
+    const filtro = h('select', { id: 'filtro-competenze' },
+      h('option', { value: 'tutte', text: 'Tutte le risposte' }),
+      h('option', { value: 'senza-prova', text: 'Dichiarate senza prova' }),
+      h('option', { value: 'non-risposto', text: 'Non hanno risposto' }),
+      d.livelli.map(function (l) { return h('option', { value: l.id, text: l.testo || l.id }); }));
+    const risultati = h('div', { class: 'competenze-classe' });
     const scheda = function (c) {
+      const tutti = d.studenti.map(function (s) { return { s: s, r: s.risposte[c.id] }; });
       const risposte = d.studenti.map(function (s) { return { s: s, r: s.risposte[c.id] }; }).filter(function (x) { return x.r && x.r.livello; });
       const conProva = risposte.filter(function (x) { return x.r.prova; }).length;
       const dichiarano = risposte.filter(function (x) { return (d.livelli.find(function (l) { return l.id === x.r.livello; }) || {}).dichiara; }).length;
       const riassunto = risposte.length
         ? risposte.length + (risposte.length === 1 ? ' risposta' : ' risposte') + (dichiarano ? ' · ' + conProva + ' su ' + dichiarano + ' con prova' : '')
         : 'Nessuna risposta';
+      const filtrate = filtro.value === 'tutte' ? risposte : filtro.value === 'non-risposto' ? tutti.filter(function (x) { return !x.r || !x.r.livello; }) : filtro.value === 'senza-prova' ? risposte.filter(function (x) { return !x.r.prova && (d.livelli.find(function (l) { return l.id === x.r.livello; }) || {}).dichiara; }) : risposte.filter(function (x) { return x.r.livello === filtro.value; });
+      if (filtro.value !== 'tutte' && !filtrate.length) return null;
       return h('details', { class: 'dettagli competenza' },
         h('summary', null, h('span', { class: 'competenza__frase', text: c.semplice }), h('span', { class: 'meta competenza__conta', text: riassunto })),
         h('div', { class: 'dettagli__corpo' },
           h('p', { class: 'meta', text: 'Competenza regionale: ' + c.ufficiale }),
-          risposte.length ? h('ul', { class: 'competenza__studenti' }, risposte.map(function (x) {
+          filtrate.length ? h('ul', { class: 'competenza__studenti' }, filtrate.map(function (x) {
             return h('li', null, h('a', { href: '#/studente/' + x.s.id, text: x.s.cognome + ' ' + x.s.nome }), ' ',
-              h('span', { class: 'meta', text: D.livelloTesto(x.r, d.livelli) + (x.r.attivita ? ' · ' + x.r.attivita + (x.r.attivita === 1 ? ' attività' : ' attività') : '') }));
+              h('span', { class: 'meta', text: (x.r && x.r.livello ? D.livelloTesto(x.r, d.livelli) : 'Non ha risposto') + (x.r && x.r.attivita ? ' · ' + x.r.attivita + (x.r.attivita === 1 ? ' attività' : ' attività') : '') }));
           })) : null,
           d.studenti.length - risposte.length ? h('p', { class: 'meta', text: 'Non hanno risposto: ' + (d.studenti.length - risposte.length) + ' su ' + d.studenti.length + '.' }) : null));
     };
+    function aggiornaRisultati() {
+      risultati.textContent = '';
+      gruppi.forEach(function (g) { const v = g.voci.map(scheda).filter(Boolean); if (v.length) aggiungi(risultati, h('section', { class: 'competenze-gruppo' }, h('h3', { text: g.titolo }), v)); });
+      if (!risultati.children.length) aggiungi(risultati, h('p', { class: 'vuoto', text: 'Nessun risultato per il filtro scelto.' }));
+    }
+    filtro.addEventListener('change', aggiornaRisultati); aggiornaRisultati();
     return h('div', { class: 'competenze-classe' },
       h('div', { class: 'pannello__azioni' },
         d.figura ? h('p', { class: 'meta', text: d.figura.nome + ' · ' + d.figura.titolo + ' · livello EQF ' + d.figura.eqf + ' del titolo di riferimento (non un livello raggiunto). Autovalutazione degli studenti, non certificazione (D.Lgs. 13/2013).' }) : null,
         h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { scaricaTesto(D.csvCompetenze(d), D.nomeFileCsv(d.classe, null, 'competenze'), 'text/csv;charset=utf-8'); } }, 'Esporta le competenze in CSV')),
       h('p', { class: 'meta', text: 'Si vedono solo i livelli scelti e se c\'è una prova. I testi degli studenti no.' }),
-      gruppi.map(function (g) { return h('section', { class: 'competenze-gruppo' }, h('h3', { text: g.titolo }), g.voci.map(scheda)); }));
+      h('div', { class: 'campo campo--stretto' }, h('label', { for: 'filtro-competenze', text: 'Filtra risposte' }), filtro), risultati);
   }
 
   function scaricaTesto(testoFile, nomeFile, tipo) {

@@ -1,5 +1,7 @@
 # Le mie attività (portfolio)
 
+> **Aggiornamento 30/11/2026:** Foto e allegati, organizzazione per anno e sincronizzazione server sono implementati; il limite storico di quattro foto è superato. Restano import diretto nel CV, validazione docente e integrazione SST. Quadro corrente e roadmap: [STATO-PROTOTIPO.md](STATO-PROTOTIPO.md).
+
 Sito `/portfolio/`, fase F2 del piano (`docs/PIANO-PORTALE.md` §7). Prima versione del 26 novembre 2026.
 
 ## Che cos'è

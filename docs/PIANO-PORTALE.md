@@ -1,5 +1,7 @@
 # Piano integrato: il portale dello studente
 
+> **Aggiornamento 30/11/2026:** Il backend è stato collegato ai cinque siti; foto/file, cestino e pannello docenti con vista competenze sono implementati. Le indicazioni anteriori al 26–27 novembre che li danno ancora da fare sono storiche. Installazione scolastica non effettuata. Quadro corrente e roadmap: [STATO-PROTOTIPO.md](STATO-PROTOTIPO.md).
+
 Diario di bordo, bilancio di competenze, portfolio digitale e curriculum, con salvataggio sul server della scuola.
 
 Scritto il 12 novembre 2026, **aggiornato il 18 novembre 2026** con le decisioni prese, la diagnosi del server e il backend già scritto (programma in `server/`, script in `deploy/`, 103 test verdi; dettagli in `docs/RIPRESA-BACKEND.md`). Niente è ancora installato sul server della scuola e i siti non sono ancora collegati al programma. Le domande da fare agli studenti e i dettagli dell'interfaccia si rifiniscono strada facendo, sezione per sezione. Sostituisce, per la parte server, le ipotesi di `docs/FUTURO.md` §2 (Cloudflare, cartelle di rete).

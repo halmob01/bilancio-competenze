@@ -1,5 +1,7 @@
 # Aggiornamenti futuri
 
+> **Aggiornamento 30/11/2026:** Il backend non è più una scelta futura: Node/SQLite è implementato e collegato, non installato. Il Foglio Google resta legacy. Le ipotesi precedenti sono storiche. Quadro corrente e roadmap: [STATO-PROTOTIPO.md](STATO-PROTOTIPO.md).
+
 Cose decise o discusse che **non sono ancora nel prototipo**. Il prototipo (bilancio, curriculum con Word e PDF, diario di bordo) funziona da solo, salva sul dispositivo e non richiede niente di quanto segue.
 
 ## 1. Dettatura vocale nell'app (bilancio e diario)

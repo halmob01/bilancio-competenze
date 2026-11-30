@@ -1,5 +1,7 @@
 # Ripresa del lavoro: backend del portale dello studente
 
+> **Aggiornamento 30/11/2026:** Le sezioni 4.6–4.14 prevalgono sugli elenchi precedenti: collegamento siti, portfolio, foto/file, cestino, gestione classi/cartellini e vista competenze sono fatti. Restano lettura/correzione completa, validazione SST, sicurezza e deploy. La sezione 5 contiene anche voci storiche già realizzate. Quadro corrente e roadmap: [STATO-PROTOTIPO.md](STATO-PROTOTIPO.md).
+
 Stato al **18 novembre 2026**, aggiornato il **26 novembre 2026** (§4.6: siti collegati). Questo file serve a chi riprende il lavoro in una nuova sessione: dice che cosa è stato deciso, che cosa è stato fatto, che cosa manca e da dove ripartire.
 
 ---

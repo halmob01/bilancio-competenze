@@ -63,9 +63,11 @@
   function chiedi(t, ok, conferma) { messaggio(t, { ok: ok, conferma: conferma }); }
 
   // Una finestra con un contenuto qualsiasi (moduli, schede, password).
+  let numeroFinestra = 0;
   function finestra(titolo, contenuto, classe) {
-    const d = h('dialog', { class: 'finestra' + (classe ? ' ' + classe : ''), 'aria-labelledby': 'finestra-titolo' },
-      h('h2', { id: 'finestra-titolo', text: titolo }), contenuto);
+    const titoloId = 'finestra-titolo-' + (++numeroFinestra);
+    const d = h('dialog', { class: 'finestra' + (classe ? ' ' + classe : ''), 'aria-labelledby': titoloId },
+      h('h2', { id: titoloId, text: titolo }), contenuto);
     d.addEventListener('close', function () { d.remove(); });
     document.body.appendChild(d);
     d.showModal();
@@ -511,7 +513,7 @@
   }
 
   // Lettura in memoria, non nel localStorage. Il CV mostra solo la parte formativa/professionale.
-  const ETICHETTE = { anni: 'Il percorso', esperienze: 'Esperienze', sofare: 'Situazioni comuni', regionali: 'Competenze regionali', sguardo: 'Sguardo critico',
+  const ETICHETTE = { capire: 'Capire', fare: 'Fare', collaborare: 'Collaborare', verificare: 'Verificare', spiegare: 'Spiegare', migliorare: 'Migliorare', id: 'Scelta', anni: 'Il percorso', esperienze: 'Esperienze', sofare: 'Situazioni comuni', regionali: 'Competenze regionali', sguardo: 'Sguardo critico',
     attivita: 'Attività', tirocini: 'Tirocini', settimane: 'Settimane', entrata: 'Racconto il CFP', uscita: 'Che cosa faccio dopo',
     fatto: 'Che cosa ha fatto', imparato: 'Che cosa ha imparato', difficolta: 'Difficoltà', aiuto: 'Aiuto', livello: 'Livello dichiarato', esempio: 'Esempio',
     prova: 'Prova', azione: 'Azione', quando: 'Periodo', contesto: 'Contesto', nota: 'Nota', come: 'Come', anno1: 'I anno', anno2: 'II anno', anno3: 'III anno', anno4: 'IV anno',
@@ -525,7 +527,7 @@
     if (d === null || d === undefined || d === '') return null;
     if (typeof d === 'boolean') return h('span', { text: d ? 'Sì' : 'No' });
     if (typeof d !== 'object') return h('span', { class: 'testo-libero', text: String(d) });
-    const figli = Object.keys(d).filter(function (k) { return !ESCLUDI.has(k); }).map(function (k) {
+    const figli = Object.keys(d).filter(function (k) { return !ESCLUDI.has(k) || (k === 'id' && ['lavoro','apprendistato','quarto','scuola','ifts','its','quinto','nonso'].includes(d[k])); }).map(function (k) {
       const v = vociDocumento(d[k]); if (!v) return null;
       return h('div', { class: 'lettura-doc__voce' }, h('strong', { text: Array.isArray(d) ? 'Voce ' + (Number(k) + 1) : etichetta(k) }), v);
     }).filter(Boolean);
@@ -604,7 +606,7 @@
       const d = finestra('Restituzioni — ' + s.nome, corpo, 'finestra--larga');
       const v = r.json.feedback || [];
       aggiungi(corpo, v.length ? v.map(function (f) { return h('section', { class: 'lettura-doc__feedback' },
-        h('h3', { text: NOMI_DOC[f.tipo] || f.tipo }),
+        h('h3', { text: (NOMI_DOC[f.tipo] || f.tipo) + (f.titoloAttivita ? ' — ' + f.titoloAttivita : '') }),
         h('p', { class: 'meta', text: f.docente + ' · ' + new Date(f.quando).toLocaleString('it-IT') + ' · revisione ' + f.rev + (f.osservata ? ' · attività osservata' : '') }),
         h('p', { class: 'testo-libero', text: f.testo })); }) : h('p', { text: 'Nessuna restituzione.' }));
       aggiungi(corpo, h('button', { type: 'button', class: 'pulsante', onclick: function () { d.close(); } }, 'Chiudi'));

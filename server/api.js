@@ -781,11 +781,11 @@ function creaApi(db, opzioni) {
   });
 
   // Restituzioni separate dai documenti: nessuna modifica alle risposte, nemmeno ai livelli.
-  const leggiFeedback = db.prepare(`SELECT f.id, f.tipo, f.rev, f.attivita, f.osservata, f.testo, f.quando, d.nome AS docente
+  const leggiFeedback = db.prepare(`SELECT f.id, f.tipo, f.rev, f.attivita, f.titolo_attivita AS titoloAttivita, f.osservata, f.testo, f.quando, d.nome AS docente
     FROM feedback f JOIN docenti d ON d.id = f.docente_id
     WHERE f.studente_id = ? ORDER BY f.id DESC LIMIT 200`);
   const contaFeedback = db.prepare('SELECT COUNT(*) AS n FROM feedback WHERE studente_id = ?');
-  const scriviFeedback = db.prepare('INSERT INTO feedback (studente_id, docente_id, tipo, rev, attivita, osservata, testo, quando) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  const scriviFeedback = db.prepare('INSERT INTO feedback (studente_id, docente_id, tipo, rev, attivita, titolo_attivita, osservata, testo, quando) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
   rotta('GET', '/api/feedback', serveStudente, function (c) {
     return [200, { ok: true, feedback: leggiFeedback.all(c.sessione.utente.id) }];
   });
@@ -807,10 +807,11 @@ function creaApi(db, opzioni) {
     return transazione(function () {
       const doc = leggiDocumento(id, v.tipo);
       if (doc.rev !== v.rev) return [409, { ok: false, errore: 'conflitto' }];
-      if (attivita && !(doc.dati.attivita || []).some(function (a) { return a.id === attivita; })) return [400, { ok: false, errore: 'attivita' }];
+      const a = attivita ? (doc.dati.attivita || []).find(function (x) { return x.id === attivita; }) : null;
+      if (attivita && !a) return [400, { ok: false, errore: 'attivita' }];
       if (contaFeedback.get(id).n >= 200) return [409, { ok: false, errore: 'limite' }];
       const ora = adesso();
-      const f = scriviFeedback.run(id, c.sessione.utente.id, v.tipo, v.rev, attivita, v.osservata ? 1 : 0, v.testo.trim(), ora);
+      const f = scriviFeedback.run(id, c.sessione.utente.id, v.tipo, v.rev, attivita, a ? String(a.fatto || '').trim().slice(0, 120) || 'Attività del ' + a.data : '', v.osservata ? 1 : 0, v.testo.trim(), ora);
       q.registra.run(c.sessione.utente.id, id, v.tipo, 'feedback', ora);
       return [200, { ok: true, id: Number(f.lastInsertRowid) }];
     });

@@ -788,5 +788,16 @@ test('feedback docente firmato, separato dal bilancio, accessi e conflitti', asy
     assert.equal((await p.chiedi('GET', via, undefined, dc)).json.feedback.length, 1);
     assert.deepEqual((await p.chiedi('GET', '/api/documenti/bilancio', undefined, sc)).json, prima.json);
     assert.equal(p.server.db.prepare("SELECT COUNT(*) AS n FROM letture WHERE azione = 'feedback'").get().n, 1);
+    const P = require('../portfolio/js/attivita.js');
+    const portfolio = P.statoVuoto();
+    portfolio.attivita.push({ id: 'a1234567', fatto: 'Montaggio circuito', anno: 'anno3' });
+    const sp = await p.chiedi('PUT', '/api/documenti/portfolio', { base: 0, dati: portfolio }, sc);
+    assert.equal(sp.stato, 200);
+    const osservazione = { tipo: 'portfolio', rev: sp.json.rev, attivita: 'a1234567', osservata: true, testo: 'Osservato in laboratorio.' };
+    assert.equal((await p.chiedi('POST', via, { ...osservazione, attivita: 'inesistente' }, dc)).stato, 400);
+    assert.equal((await p.chiedi('POST', via, osservazione, dc)).stato, 200);
+    const elenco = (await p.chiedi('GET', '/api/feedback', undefined, sc)).json.feedback;
+    assert.equal(elenco[0].titoloAttivita, 'Montaggio circuito');
+    assert.equal(elenco[0].osservata, 1);
   } finally { await p.chiudi(); }
 });

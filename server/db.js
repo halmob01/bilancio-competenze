@@ -152,6 +152,7 @@ const MIGRAZIONI = [
      tipo TEXT NOT NULL,
      rev INTEGER NOT NULL,
      attivita TEXT NOT NULL DEFAULT '',
+     titolo_attivita TEXT NOT NULL DEFAULT '',
      osservata INTEGER NOT NULL DEFAULT 0 CHECK (osservata IN (0, 1)),
      testo TEXT NOT NULL,
      quando TEXT NOT NULL

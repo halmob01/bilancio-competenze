@@ -124,7 +124,7 @@
       if (!v.length) corpo.textContent = 'Non hai ancora restituzioni.';
       v.forEach(function (f) {
         const sezione = el('section', 'lettura-doc__feedback');
-        sezione.appendChild(el('h3', '', NOMI[f.tipo] || f.tipo));
+        sezione.appendChild(el('h3', '', (NOMI[f.tipo] || f.tipo) + (f.titoloAttivita ? ' — ' + f.titoloAttivita : '')));
         sezione.appendChild(el('p', 'meta', f.docente + ' · ' + quando(f.quando) + (f.osservata ? ' · attività osservata' : '')));
         sezione.appendChild(el('p', 'testo-libero', f.testo));
         corpo.appendChild(sezione);

@@ -13,7 +13,7 @@ Questo è il quadro operativo corrente; i resoconti precedenti sono conservati c
 | CV | Tre modelli, Word/PDF nativi, personalizzazione e import da bilancio/diario | Competenze regionali e portfolio, foto e correzioni in anteprima sincronizzate, test Microsoft Word |
 | Orientamento | Entrata (open day) e uscita (filiera), correzioni normative documentate | Revisione didattica e aggiornamento annuale della filiera |
 | Catalogo | Tecnico-professionali, base, trasversali, articolazioni, fonti regionali | Frasi semplici e corrispondenze da validare; curvatura Informatica dal PFP |
-| SST | Motore puro separato dai contenuti; quattro mappe, 68 situazioni | Validazione su testi reali, ampliamento e integrazione UI |
+| SST | Motore puro separato dai contenuti; quattro mappe, 68 situazioni; negazioni, lessico del CFP fuori dalle mappe, quadro per studente e competenza | Validazione su testi reali, ampliamento, salvataggio di esiti e lessico nel server, integrazione UI |
 | Backend | Node/SQLite, QR/codice, sessioni, sincronizzazione, conflitti, revisioni, foto/file e cestino | Offline completo, sicurezza finale e installazione |
 | Docenti | Classi, cartellini, account, avanzamento, CSV, attività e vista competenze | Lettura/correzione completa, feedback, filtri, validazione evidenze, coda SST |
 | Produzione | Script di installazione, servizio, backup predisposti | Dominio dedicato, DPO, backup esterno, aggiornamento/rollback, collaudo e installazione |

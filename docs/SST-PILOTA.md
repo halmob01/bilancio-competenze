@@ -57,6 +57,10 @@ File: `js/situazioni.js`. È logica pura: niente DOM, niente rete, niente serviz
    - **generiche**: il nome del servizio, come «pedicure» o «ceretta». Valgono come forti solo se il testo non nomina una situazione più precisa della stessa dimensione: «pedicure con il micromotore» va a 2.4, non anche a 2.1.
 
    I termini di più parole valgono se compaiono in ordine, a poca distanza.
+
+   **Negazioni.** Le parole negate non contano: «non ho ancora installato windows» non è un'installazione. La negazione («non», «mai», «nemmeno», «neanche», «neppure») copre fino a sei parole e si ferma alla punteggiatura, a una congiunzione («ma», «e», «poi»…) o a un nuovo ausiliare («la rete non andava, ho risolto»). Non nega niente quando apre un termine del lessico, perché descrive un guasto («non funzion*»), e quando segue «che», perché descrive uno stato verificato («ho controllato che non ci fosse tensione»).
+
+   **Esclusioni.** Il lessico può avere un quarto tipo, `escludi`: termini che, se compaiono, tolgono la situazione dai candidati.
 2. **Associazione automatica.** Serve almeno un segnale forte.
    - Per ogni dimensione si tiene la situazione migliore. Un'altra della stessa dimensione si tiene solo se ha un segnale forte suo; se è vicina senza prove proprie, la dimensione è ambigua.
    - **Ogni parola dello studente vale per una sola situazione**: «quadro trifase del condominio» è un quadro (4.2), non anche cavi condominiali (2.4).
@@ -64,12 +68,20 @@ File: `js/situazioni.js`. È logica pura: niente DOM, niente rete, niente serviz
 3. **Proposta.** Con soli segnali deboli, e senza pari merito, si propone la situazione migliore («È questo?»). Senza risposta dello studente diventa un caso dubbio.
 4. **Casi dubbi per il docente.** I motivi possibili sono:
    - `nessuna`: niente nel testo;
+   - `negazione`: lo studente dice di non averlo fatto (o non ancora); al docente arrivano le situazioni negate come indizio;
    - `ambigua`;
    - `contrasto`: la scelta dello studente non è sostenuta dal testo, che indica con forza un'altra situazione;
    - `contesto`: il luogo non è ammesso;
    - `livello`: la scheda è di livello EQF superiore all'anno;
    - `vuota`.
 5. **Lessico che cresce.** Quando il docente aggancia un caso dubbio, `paroleNuove` propone le parole del testo che il lessico non conosce ancora.
+6. **Lessico del CFP.** Le parole approvate dai docenti non si scrivono nelle mappe, che restano la riformulazione delle schede FVG: stanno in un oggetto a parte che si passa al motore, `S.compila(mappe, aggiunte)`, nel formato `{ 'ict05-3.1': { forte: [...], debole: [...], generico: [...], escludi: [...] } }`. `S.aggiungiLessico` aggiunge termini senza modificare l'oggetto di partenza (minuscole, niente doppioni); `S.verificaAggiunte` controlla situazioni e tipi. Esempi dal pilota: `forte: ['settat* * ip']` su 3.1 aggancia «settato l'ip del pc a mano»; `escludi: ['stampat*']` su 4.1 corregge «ho stampato i documenti per la segretaria». Dove conservare l'oggetto (server, per indirizzo) e chi lo approva è da decidere con l'area docenti.
+7. **Quadro dello studente.** `S.quadro(attivita, indice)` legge le attività del portfolio e restituisce la scheda SST in formato FVG: per ogni situazione, in ordine di grado, se è dichiarata, documentata, osservata e da quali attività; per ogni dimensione il grado massimo raggiunto a ciascun livello; i conteggi per competenza lombarda; l'elenco dei casi dubbi e delle proposte senza risposta. Regole:
+   - **dichiarata** solo con esito `scelta` o `automatica`: proposte senza risposta e casi dubbi non contano finché qualcuno non decide;
+   - **documentata** se almeno un'attività che la dichiara ha una prova (foto o file, oppure il campo `prova`);
+   - **osservata** solo se il docente l'ha segnata nell'attività (`osservate: [id]`); non implica una prova e non si deduce mai dall'associazione.
+
+   Se l'attività ha già un esito salvato (`sst`), il quadro lo usa senza ricalcolarlo: così una scelta confermata dallo studente o un aggancio del docente non cambiano se il lessico cresce. La soglia di autonomia della mappa passa nel quadro così com'è (oggi `null`).
 
 Associare non vuol dire validare: lo stato «osservata» resta un atto del docente.
 
@@ -107,7 +119,9 @@ Le «corrette» al docente sono frasi fuori mappa o troppo vaghe. Una proposta s
 - «ho pulito la pelle del viso e tolto i brufoli»;
 - «settato l'ip del pc a mano».
 
-Con l'aggancio del docente e `paroleNuove` queste parole entrano nel lessico.
+Con l'aggancio del docente e `paroleNuove` queste parole entrano nel lessico del CFP (punto 6), senza toccare le mappe.
+
+**Aggiornamento del 30 novembre 2026.** Negazioni, esclusioni, lessico del CFP e quadro non cambiano il resoconto: sulle 148 frasi di prova gli esiti sono identici (un test verifica che nessuna finisca fra le negazioni). Nessuna frase di prova conteneva una negazione dell'attività; le nuove regole sono provate da test dedicati, con frasi sintetiche.
 
 ## Che cosa serve prima dell'interfaccia
 
@@ -125,7 +139,7 @@ Con l'aggancio del docente e `paroleNuove` queste parole entrano nel lessico.
 ## Dopo: dove entra nel portale
 
 - **Portfolio:** nel passo «Che cosa hai fatto», sotto il campo, compare la situazione proposta con «È questo?». La scelta delle competenze di oggi diventa la scelta del lavoro, con «Non lo trovo» in fondo. Nessun passaggio in più.
-- **Area docenti:** la scheda SST in formato FVG con le caselle per studente (dichiarata, documentata, osservata), l'elenco «Da agganciare» con i casi dubbi e la proposta di parole nuove.
+- **Area docenti:** la scheda SST in formato FVG con le caselle per studente (dichiarata, documentata, osservata), l'elenco «Da agganciare» con i casi dubbi e la proposta di parole nuove. La logica c'è già (`quadro`, `paroleNuove`, `aggiungiLessico`): manca l'interfaccia, e vanno salvati nel server l'esito di ogni attività e il lessico del CFP.
 - **Bilancio, diario, curriculum:** leggono le associazioni senza chiedere niente allo studente.
 
 ## Come aggiungere una mappa

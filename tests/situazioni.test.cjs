@@ -150,3 +150,110 @@ test('ogni parola dello studente vale per una sola situazione', () => {
   assert.deepEqual(S.associa({ testo: 'quadro trifase del condominio' }, ind).situazioni.map((x) => x.id), ['imp03-4.2']);
   assert.deepEqual(S.associa({ testo: 'luce della cantina con la plafoniera stagna' }, ind).situazioni.map((x) => x.id), ['imp03-3.4']);
 });
+
+// ---------- Negazioni, lessico del CFP, quadro SST ----------
+const IMP = require('../js/contenuti/sst-imp-03.js');
+const BEN = [require('../js/contenuti/sst-ben-13.js'), require('../js/contenuti/sst-ben-14.js')];
+const ids = (r) => r.situazioni.map((x) => x.id);
+
+test('negazione: chi dice di non averlo fatto va al docente, con le situazioni negate come indizio', () => {
+  const ind = S.compila([MAPPA]);
+  ['non ho ancora installato windows', 'non sono riuscito a configurare il router', 'non ho mai fatto il backup'].forEach((t) => {
+    const r = S.associa({ testo: t }, ind);
+    assert.equal(r.esito, 'dubbio', t);
+    assert.deepEqual(r.motivi, ['negazione'], t);
+    assert.ok(r.candidati.length, t);
+  });
+  assert.equal(S.associa({ testo: 'non ho fatto la ceretta, ho solo guardato' }, S.compila(BEN)).motivi[0], 'negazione');
+  assert.equal(S.associa({ testo: 'non ho usato il tester' }, S.compila([IMP])).motivi[0], 'negazione');
+});
+
+test('negazione: non copre oltre la frase, le congiunzioni e i guasti descritti dal lessico', () => {
+  const ind = S.compila([MAPPA]);
+  // «ma» chiude la negazione: il backup non c'è stato, la formattazione sì
+  assert.deepEqual(ids(S.associa({ testo: 'non ho mai fatto il backup ma ho formattato il pc' }, ind)), ['ict05-1.1']);
+  // «non funzion*» è un termine del lessico: descrive un guasto, non nega quel che segue
+  assert.equal(S.associa({ testo: 'la rete non funzionava, ho risolto il problema' }, ind).esito, 'automatica');
+  assert.ok(ids(S.associa({ testo: 'il pc non si accendeva: ho sostituito l\'alimentatore' }, ind)).length);
+  // dopo «che» la negazione descrive uno stato: è una verifica
+  assert.deepEqual(ids(S.associa({ testo: 'ho controllato che non ci fosse tensione con il tester' }, S.compila([IMP]))), ['imp03-c1']);
+});
+
+test('le frasi di prova non cambiano esito con la gestione delle negazioni', () => {
+  // Nessuna frase di prova contiene una negazione che nega l'attività: il resoconto deve restare quello del pilota.
+  Object.keys(INDIRIZZI).forEach((ind) => {
+    const x = perIndirizzo(ind);
+    valuta(x.frasi, x.mappe).forEach((r) => assert.ok(!r.esito.motivi.includes('negazione'), ind + ': ' + r.frase.testo));
+  });
+});
+
+test('lessico del CFP: si aggiunge dal docente senza toccare la mappa', () => {
+  const vuote = S.compila([MAPPA]);
+  assert.equal(S.associa({ testo: 'settato l\'ip del pc a mano' }, vuote).esito, 'dubbio');
+  const prima = {};
+  let ag = S.aggiungiLessico(prima, 'ict05-3.1', 'forte', ['Settat* * IP', 'settat* * ip', '  ']);
+  ag = S.aggiungiLessico(ag, 'ict05-4.1', 'escludi', 'stampat*');
+  assert.deepEqual(prima, {}, 'l\'oggetto di partenza non cambia');
+  assert.deepEqual(ag['ict05-3.1'].forte, ['settat* * ip'], 'minuscole, niente doppioni né termini vuoti');
+  const ind = S.compila([MAPPA], ag);
+  assert.deepEqual(S.verificaAggiunte(ag, ind), []);
+  assert.deepEqual(ids(S.associa({ testo: 'settato l\'ip del pc a mano' }, ind)), ['ict05-3.1']);
+  // «escludi»: un errore noto del pilota (la parola «documenti») si corregge senza togliere il termine dalla mappa
+  assert.deepEqual(ids(S.associa({ testo: 'ho stampato i documenti per la segretaria' }, vuote)), ['ict05-4.1']);
+  assert.ok(!ids(S.associa({ testo: 'ho stampato i documenti per la segretaria' }, ind)).includes('ict05-4.1'));
+  assert.ok(!S.paroleNuove('settato l\'ip del pc a mano', ind, 'ict05-3.1').includes('settato'), 'parole già aggiunte non si ripropongono');
+  // la mappa originale è intatta
+  assert.ok(!MAPPA.situazioni.find((s) => s.id === 'ict05-3.1').lessico.forte.includes('settat* * ip'));
+});
+
+test('lessico del CFP: controlli', () => {
+  const ind = S.compila([MAPPA]);
+  assert.deepEqual(S.verificaAggiunte([], ind), ['struttura']);
+  const e = S.verificaAggiunte({ 'inventata': { forte: ['x'] }, 'ict05-1.1': { forte: [''], strano: ['x'] } }, ind);
+  assert.ok(e.includes('inventata: situazione inesistente'));
+  assert.ok(e.includes('ict05-1.1: termini forte'));
+  assert.ok(e.includes('ict05-1.1: tipo strano'));
+  assert.deepEqual(S.aggiungiLessico({}, 'ict05-1.1', 'sbagliato', ['x']), {});
+});
+
+test('quadro SST: dichiarata, documentata, osservata, e i casi che restano fuori', () => {
+  const ind = S.compila([MAPPA]);
+  const q = S.quadro([
+    { id: 'a1', fatto: 'Ho installato windows 11 su un pc nuovo', luogo: 'scuola', foto: ['f1'] },
+    { id: 'a2', fatto: 'Ho configurato il router di casa', luogo: 'fuori', osservate: ['ict05-3.2'] },
+    { id: 'a3', fatto: 'non ho fatto il backup' },
+    { id: 'a4', fatto: 'ho aiutato' },
+    { id: 'a5', fatto: 'qualcosa', sst: { esito: 'scelta', situazioni: [{ id: 'ict05-4.1', origine: 'studente' }] }, prova: true }
+  ], ind);
+  const voce = (id) => q.mappe[0].dimensioni.flatMap((d) => d.situazioni).find((s) => s.id === id);
+  assert.equal(voce('ict05-1.1').stato, 'documentata');
+  assert.deepEqual(voce('ict05-1.1').attivita, ['a1']);
+  assert.equal(voce('ict05-3.2').stato, 'osservata');
+  assert.equal(voce('ict05-3.2').documentata, false, 'l\'osservazione non inventa una prova');
+  assert.equal(voce('ict05-4.1').stato, 'documentata', 'esito già salvato: non si ricalcola');
+  assert.equal(voce('ict05-1.3').stato, null, 'una negazione non dichiara niente');
+  assert.deepEqual(q.dubbi.map((d) => [d.attivita, d.motivi[0]]), [['a3', 'negazione'], ['a4', 'nessuna']]);
+  const sistemi = q.mappe[0].dimensioni.find((d) => d.id === 'sistemi');
+  assert.equal(sistemi.gradoMassimo.documentata, 1);
+  assert.equal(sistemi.gradoMassimo.osservata, null);
+  assert.deepEqual(sistemi.situazioni.map((s) => s.grado), sistemi.situazioni.map((s) => s.grado).slice().sort((a, b) => a - b), 'in ordine di grado, come nella scheda');
+  // per competenza lombarda: le situazioni della mappa sono tutte contate una volta
+  const tot = Object.values(q.competenze).reduce((n, c) => n + c.situazioni, 0);
+  assert.equal(tot, MAPPA.situazioni.length);
+  assert.equal(q.competenze['inf-installare'].osservata, 1);
+  assert.equal(q.mappe[0].soglia, null, 'la soglia resta quella della mappa (da verificare sulle schede)');
+});
+
+test('quadro SST: le proposte senza risposta non contano', () => {
+  const ind = S.compila([MAPPA]);
+  const testo = 'configurato il dns e il gateway'; // frase del pilota con esito «proposta»
+  const r = S.associa({ testo }, ind);
+  assert.equal(r.esito, 'proposta');
+  const q = S.quadro([{ id: 'p', fatto: testo }], ind);
+  assert.deepEqual(q.proposte, [{ attivita: 'p', situazione: r.situazioni[0].id }]);
+  assert.equal(q.mappe[0].totale.dichiarata, 0);
+  // confermata dallo studente diventa una scelta e conta
+  const q2 = S.quadro([{ id: 'p', fatto: testo, scelte: [r.situazioni[0].id] }], ind);
+  assert.equal(q2.mappe[0].totale.dichiarata, 1);
+  assert.deepEqual(S.quadro(null, ind).dubbi, []);
+});

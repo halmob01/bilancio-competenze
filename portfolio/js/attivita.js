@@ -90,6 +90,8 @@
         anno: inElenco(a.anno, ANNI),
         competenze: (Array.isArray(a.competenze) ? a.competenze : [])
           .filter(function (x, i, arr) { return typeof x === 'string' && C.esiste(x) && arr.indexOf(x) === i; }).slice(0, MAX_COMPETENZE),
+        ...(Array.isArray(a.sst) ? { sst: a.sst.filter(function (x, i, arr) { return typeof x === 'string' && /^(ict05|imp03|ben13|ben14)-[a-z0-9.\-]{1,20}$/i.test(x) && arr.indexOf(x) === i; }).slice(0, 3) } : {}),
+        ...(a.sstRifiutata === true ? { sstRifiutata: true } : {}),
         difficolta: testo(a.difficolta, MAX_LUNGO),
         aiuto: testo(a.aiuto, MAX_LUNGO),
         foto: (Array.isArray(a.foto) ? a.foto : [])

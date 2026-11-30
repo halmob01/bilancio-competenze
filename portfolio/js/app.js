@@ -511,7 +511,7 @@
     ];
     const risposta = [
       campo({ id: 'f-fatto', etichetta: 'Che cosa hai fatto?', area: true, classe: 'lungo', valore: a.fatto, max: 4000,
-        aggiorna: function (v) { a.fatto = v; clearTimeout(controlla.t); controlla.t = setTimeout(controlla, 600); }, dopo: avviso })
+        aggiorna: function (v) { if (a.fatto !== v) { a.sst = []; a.sstRifiutata = false; } a.fatto = v; clearTimeout(controlla.t); controlla.t = setTimeout(controlla, 600); }, dopo: avviso })
     ];
     setTimeout(controlla, 0);
     return [testa('02 / 04', 'Che cosa hai fatto'), corpo(intro, risposta)];
@@ -525,19 +525,43 @@
     const etichettaDove = a.luogo === 'tirocinio' ? 'In quale azienda?' : a.luogo === 'scuola' ? 'In quale laboratorio o materia?' : 'Dove?';
     const risposta = [
       gruppoScelte({ legenda: 'Dove è successo?', nome: 'f-luogo', opzioni: A.LUOGHI, valore: a.luogo,
-        aggiorna: function (id) { a.luogo = id; modificato(); ridisegna('f-luogo-' + id); } }),
+        aggiorna: function (id) { a.luogo = id; a.sst = []; a.sstRifiutata = false; modificato(); ridisegna('f-luogo-' + id); } }),
       a.luogo ? campo({ id: 'f-dove', etichetta: etichettaDove, valore: a.dove, max: 200, lista: a.luogo === 'tirocinio' && aziende.length ? 'aziende-diario' : null,
         suggerimento: a.luogo === 'tirocinio' && aziende.length ? 'Puoi scegliere un\'azienda del tuo diario.' : 'Facoltativo.',
         aggiorna: function (v) { a.dove = v; } }) : null,
       aziende.length ? h('datalist', { id: 'aziende-diario' }, aziende.map(function (x) { return h('option', { value: x }); })) : null,
       campo({ id: 'f-data', etichetta: 'Quando?', tipo: 'date', valore: a.data, max: 10, aggiorna: function (v) { a.data = v; } }),
       gruppoScelte({ legenda: 'In che anno di corso?', nome: 'f-anno-corso', opzioni: A.ANNI, valore: a.anno, riga: true,
-        aggiorna: function (id) { a.anno = id; modificato(); ridisegna('f-anno-corso-' + id); } })
+        aggiorna: function (id) { a.anno = id; a.sst = []; a.sstRifiutata = false; modificato(); ridisegna('f-anno-corso-' + id); } })
     ];
     return [testa('03 / 04', 'Dove e quando'), corpo([h('p', { text: 'Dove eri e quando.' })], risposta)];
   }
 
   // ---------- Passo 4: che cosa sai fare ----------
+  function propostaSST(a, p) {
+    const S = window.BC_SST;
+    if (!S || !p.indirizzo || !a.fatto.trim()) return null;
+    const esito = S.analizza(a, p.indirizzo);
+    const scelte = S.scelte(a, p.indirizzo);
+    const lista = esito.situazioni.length ? esito.situazioni : esito.candidati;
+    if (!lista.length && !a.sstRifiutata) return null;
+    return h('section', { class: 'avviso' },
+      h('h3', { text: 'È questo che hai fatto?' }),
+      h('p', { class: 'meta', text: 'Suggerimenti sperimentali. Conferma solo quello che hai fatto davvero. Puoi saltare.' }),
+      a.sstRifiutata ? h('p', { text: 'Non hai trovato il tuo lavoro tra i suggerimenti.' }) : lista.map(function (x) {
+        const scelto = scelte.includes(x.id);
+        return h('button', { type: 'button', class: 'pulsante pulsante--secondario', 'aria-pressed': scelto ? 'true' : 'false', onclick: function () {
+          a.sst = scelte.filter(id => id !== x.id);
+          if (!scelto && a.sst.length < 3) a.sst.push(x.id);
+          a.sstRifiutata = false; modificato(); ridisegna();
+        } }, (scelto ? 'Confermato: ' : 'Conferma: ') + x.studente);
+      }),
+      h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: function () {
+        a.sst = []; a.sstRifiutata = !a.sstRifiutata; modificato(); ridisegna();
+      } }, a.sstRifiutata ? 'Rivedi suggerimenti' : 'Non lo trovo'),
+      scelte.length ? h('p', { class: 'meta', text: 'Le competenze qui sotto restano una tua scelta.' }) : null);
+  }
+
   function passoCompetenze(a) {
     const p = stato.profilo;
     const bilancio = leggiAltro(CHIAVE_BILANCIO);
@@ -584,6 +608,7 @@
     const altre = a.competenze.filter(function (id) { return !mostrate[id]; }).map(C.trova).filter(Boolean);
     const risposta = [
       profilo,
+      propostaSST(a, p),
       profiloCompleto ? h('p', { class: 'meta', role: 'status', text: a.competenze.length ? 'Scelte: ' + a.competenze.length + ' di ' + A.MAX_COMPETENZE : 'Nessuna voce scelta' }) : null,
       altre.length ? gruppoScelte({ legenda: 'Già scelte prima', nome: 'f-comp-altre', multipla: true, opzioni: altre.map(function (c) { return { id: c.id, testo: c.semplice }; }), valore: a.competenze,
         aggiorna: function (id) { a.competenze = a.competenze.filter(function (x) { return x !== id; }); modificato(); ridisegna(); } }) : null,

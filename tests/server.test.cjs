@@ -801,3 +801,32 @@ test('feedback docente firmato, separato dal bilancio, accessi e conflitti', asy
     assert.equal(elenco[0].osservata, 1);
   } finally { await p.chiudi(); }
 });
+
+
+test('SST pilota: aggancio docente separato, permessi, revisione obsoleta', async () => {
+  const p = await avvia();
+  try {
+    const k=await preparaClasse(p), a=k.studenti[0];
+    const sc={cookie:(await p.chiedi('POST','/api/accesso/studente',{codice:a.codice})).cookie}, dc={cookie:k.docente};
+    const P=require('../portfolio/js/attivita.js'), SST=require('../js/sst-portale.js');
+    const dati=P.statoVuoto(); dati.profilo.indirizzo='elettrico';
+    const id=SST.elenco('elettrico')[0].id;
+    dati.attivita.push({id:'a1234567',fatto:'Ho montato un quadro elettrico',luogo:'scuola',anno:'anno3',sst:[id]});
+    const v=await p.chiedi('PUT','/api/documenti/portfolio',{base:0,dati},sc); assert.equal(v.stato,200);
+    const via='/api/studenti/'+a.id+'/sst';
+    assert.equal((await p.chiedi('GET',via,undefined,sc)).stato,403);
+    const r=await p.chiedi('GET',via,undefined,dc); assert.equal(r.stato,200);
+    const caso=r.json.casi[0]; assert.equal(caso.revisione,null);
+    const b={impronta:caso.impronta,situazioni:[id],osservata:true};
+    assert.equal((await p.chiedi('PUT',via+'/a1234567',b,sc)).stato,403);
+    assert.equal((await p.chiedi('PUT',via+'/a1234567',{...b,situazioni:['inesistente']},dc)).stato,400);
+    assert.equal((await p.chiedi('PUT',via+'/a1234567',b,dc)).stato,200);
+    const q=await p.chiedi('GET',via,undefined,dc); assert.equal(q.json.casi[0].revisione.osservata,true);
+    const cl=await p.chiedi('GET','/api/classi/'+k.classeId+'/sst',undefined,dc); assert.equal(cl.json.studenti.find(s=>s.id===a.id).osservate,1);
+    const prima=await p.chiedi('GET','/api/documenti/portfolio',undefined,sc); assert.equal(prima.json.rev,v.json.rev);
+    dati.attivita[0].fatto='Ho cambiato descrizione';
+    assert.equal((await p.chiedi('PUT','/api/documenti/portfolio',{base:v.json.rev,dati},sc)).stato,200);
+    assert.equal((await p.chiedi('PUT',via+'/a1234567',b,dc)).stato,409);
+    assert.equal((await p.chiedi('GET',via,undefined,dc)).json.casi[0].obsoleta,true);
+  } finally {await p.chiudi();}
+});

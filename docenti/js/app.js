@@ -239,7 +239,7 @@
     const n = ++numero;
     caricamento();
     Promise.all([api('GET', 'classi/' + id + '/riepilogo'), api('GET', 'classi/' + id + '/studenti'), api('GET', 'classi'),
-      scheda === 'competenze' ? api('GET', 'classi/' + id + '/competenze') : Promise.resolve(null)]).then(function (r) {
+      scheda === 'competenze' ? api('GET', 'classi/' + id + '/competenze') : scheda === 'sst' ? api('GET', 'classi/' + id + '/sst') : Promise.resolve(null)]).then(function (r) {
       if (n !== numero || !controlla(r[0]) || !controlla(r[1])) return;
       if (r[0].stato === 404) { pagina([indietro('Le classi', '#/'), h('p', { class: 'vuoto', text: 'Classe non trovata.' })]); return; }
       const classe = r[0].json.classe;
@@ -257,11 +257,11 @@
             h('a', { class: 'pulsante', href: '#/classe/' + classe.id + '/cartellini' }, 'Cartellini da stampare'),
             h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { scaricaCsv(r[0].json); } }, 'Esporta in CSV'),
             h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: function () { moduloClasse(classe); } }, 'Modifica la classe'))),
-        h('div', { class: 'anni-schede', role: 'tablist' }, [['avanzamento', 'Avanzamento'], ['competenze', 'Competenze'], ['studenti', 'Studenti e codici']].map(function (x) {
+        h('div', { class: 'anni-schede', role: 'tablist' }, [['avanzamento', 'Avanzamento'], ['competenze', 'Competenze'], ['sst', 'Situazioni di lavoro'], ['studenti', 'Studenti e codici']].map(function (x) {
           return h('button', { type: 'button', role: 'tab', class: 'anno-scheda', id: 'scheda-' + x[0], 'aria-selected': scheda === x[0] ? 'true' : 'false',
             onclick: function () { schedaClasse = x[0]; vistaClasse(id, x[0]); } }, x[1]);
         })),
-        scheda === 'avanzamento' ? tabellaAvanzamento(attivi) : scheda === 'competenze' ? vistaCompetenze(r[3]) : elencoStudenti(classe, studenti, altre, nuovi)
+        scheda === 'avanzamento' ? tabellaAvanzamento(attivi) : scheda === 'competenze' ? vistaCompetenze(r[3]) : scheda === 'sst' ? vistaSSTClasse(r[3]) : elencoStudenti(classe, studenti, altre, nuovi)
       ]);
     });
   }
@@ -515,6 +515,7 @@
           })),
           h('p', { class: 'meta', text: 'Spazio usato: ' + D.formatoByte(s.byte) + ' su ' + D.formatoByte(quota.quota || 1073741824) + ' · ' + s.foto + ' foto · ' + s.file + ' file' })),
         h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { mostraFeedback(s); } }, 'Restituzioni dei docenti'),
+        h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { mostraSST(s); } }, 'Situazioni di lavoro — pilota'),
         sezioneCompetenze(r[4]),
         h('section', null, h('h2', { class: 'meta occhiello', text: attivita.length === 1 ? 'Un\'attività' : attivita.length + ' attività' }),
           attivita.length ? ['anno1', 'anno2', 'anno3', 'anno4', ''].map(function (a) {
@@ -625,6 +626,64 @@
         h('p', { class: 'meta', text: f.docente + ' · ' + new Date(f.quando).toLocaleString('it-IT') + ' · revisione ' + f.rev + (f.osservata ? ' · attività osservata' : '') }),
         h('p', { class: 'testo-libero', text: f.testo })); }) : h('p', { text: 'Nessuna restituzione.' }));
       aggiungi(corpo, h('button', { type: 'button', class: 'pulsante', onclick: function () { d.close(); } }, 'Chiudi'));
+    });
+  }
+
+  function vistaSSTClasse(r) {
+    if (!r || r.stato !== 200) return h('p', { text: 'Situazioni non disponibili.' });
+    return h('section', null, h('h2', { text: 'Situazioni di lavoro — pilota' }),
+      h('p', { class: 'meta', text: 'Conteggi delle attività, non livelli o certificazioni. Le mappe sono parziali e da verificare.' }),
+      h('ul', { class: 'competenza__studenti' }, r.json.studenti.map(s => h('li', null,
+        h('a', { href: '#/studente/' + s.id, text: s.cognome + ' ' + s.nome }), ' ',
+        h('span', { class: 'meta', text: s.daRivedere + ' da rivedere · ' + s.agganciate + ' agganciate · ' + s.osservate + ' osservate' })))));
+  }
+  function mostraSST(s) {
+    const n = numero;
+    const via = 'studenti/' + s.id + '/sst';
+    api('GET', via).then(function(r) {
+      if (n !== numero || !controlla(r)) return;
+      if (r.stato !== 200) { avvisa('Situazioni non disponibili.'); return; }
+      const v = r.json;
+      const corpo = h('div', { class: 'scheda-docente' }, h('p', { class: 'meta', text: 'Pilota: associazioni proposte, dichiarazioni e osservazioni restano distinte. Non è una certificazione.' }));
+      const d = finestra('Situazioni di lavoro — ' + s.nome, corpo, 'finestra--larga');
+      if (!v.mappa.length) aggiungi(corpo,h('p',{text:'Nessuna mappa disponibile per questo indirizzo.'}));
+      const casi = v.casi.slice().sort((a,b)=>Number(!!a.revisione)-Number(!!b.revisione));
+      casi.forEach(function(a) {
+        const scelti = new Set(a.revisione ? a.revisione.situazioni : []);
+        const selezione = h('div', {class:'campo'});
+        const esito = h('p',{role:'status',class:'meta'});
+        const suggerite = new Set(a.situazioni.map(x=>x.id).concat(a.candidati.map(x=>x.id)));
+        const disegna = function() {
+          selezione.textContent='';
+          v.mappa.slice().sort((x,y)=>Number(suggerite.has(y.id))-Number(suggerite.has(x.id))).forEach(function(x){
+            const chk=h('input',{type:'checkbox',checked:scelti.has(x.id),disabled:scelti.size>=3&&!scelti.has(x.id)});
+            chk.onchange=function(){if(chk.checked)scelti.add(x.id);else scelti.delete(x.id);disegna();};
+            aggiungi(selezione,h('label',{class:'scelta'},chk,h('span',{text:x.mappa+' / '+x.codice+' · '+x.studente+' — '+((C.trova(x.competenza)||{}).semplice||x.competenza)+(suggerite.has(x.id)?' (suggerita)':'')})));
+          });
+        };
+        disegna();
+        const osserva=h('input',{type:'checkbox',checked:!!(a.revisione&&a.revisione.osservata)});
+        const salva=h('button',{type:'button',class:'pulsante'},'Salva aggancio');
+        salva.onclick=function(){
+          if(osserva.checked&&!scelti.size){esito.textContent='Scegli una situazione per dichiararla osservata.';return;}
+          salva.disabled=true;
+          api('PUT',via+'/'+encodeURIComponent(a.id),{impronta:a.impronta,situazioni:[...scelti],osservata:osserva.checked}).then(function(z){
+            if(!d.open)return;
+            salva.disabled=false;
+            if(z.stato!==200){esito.textContent=z.stato===409?'Attività cambiata. Chiudi e riapri.':'Salvataggio non riuscito.';return;}
+            esito.textContent='Aggancio salvato. Parole da valutare (non aggiunte automaticamente): '+(z.json.parole||[]).flatMap(x=>x.parole).join(', ');
+          });
+        };
+        aggiungi(corpo,h('details',{class:'dettagli'},h('summary',{text:(a.revisione?'Rivista':a.obsoleta?'Da rivedere: attività cambiata':'Da rivedere')+' — '+a.testo.slice(0,100)}),
+          h('div',{class:'dettagli__corpo'},h('p',{class:'testo-libero',text:a.testo}),
+            h('p',{class:'meta',text:'Motore: '+a.esito+' '+a.motivi.join(', ')}),
+            a.situazioni.map(x=>h('p',{class:'meta',text:x.studente+' · '+x.da})),
+            h('p',{class:'meta',text:'Scegli fino a tre situazioni. Nessuna scelta = fuori mappa.'}),
+            h('details',{class:'dettagli'},h('summary',{text:'Seleziona situazioni dalla mappa'}),selezione),
+            h('label',{class:'scelta'},osserva,'Ho osservato direttamente il lavoro.'),salva,esito)));
+      });
+      if(!casi.length)aggiungi(corpo,h('p',{text:'Non ci sono attività da analizzare.'}));
+      aggiungi(corpo,h('button',{type:'button',class:'pulsante',onclick:function(){d.close();}},'Chiudi'));
     });
   }
 

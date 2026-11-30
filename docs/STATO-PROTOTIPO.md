@@ -153,3 +153,7 @@ Dalle prime prove con studenti: il bilancio era troppo complesso, da desktop era
 - **Misure** (studente di prova, desktop 1440): le schermate passano da 10 a 9. «Che cosa sai fare» da circa 6.970 px a circa 1.800 + 1.480 px in due schermate; lo sguardo critico da tre schermate a una; il dossier da circa 4.050 a circa 3.180 px. Non è una misura sugli studenti: **la durata del percorso («circa tre ore») va rimisurata**.
 - **Non fatto, da decidere dopo le prossime prove**: «Il tuo percorso in poche righe» (un campo libero per anno e per il tirocinio) resta, anche se si sovrappone alle cose fatte; il testo per l'open day resta una sezione del percorso; l'estetica degli elenchi va provata con studenti su telefoni veri.
 
+
+## SST — integrazione pilota 30/11
+
+Portfolio: proposte facoltative e rifiuto. Docenti: coda per classe, aggancio per attività, osservazione separata e parole nuove proposte. Migrazione 9; nessuna modifica automatica dei livelli o delle competenze dichiarate. Da completare: validazione delle mappe su frasi reali, griglia SST per dimensione, aggregazione nella vista di classe (quella individuale distingue già gli agganci SST), collegamenti in sola lettura agli altri moduli e collaudo visivo.

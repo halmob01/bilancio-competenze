@@ -157,7 +157,20 @@ const MIGRAZIONI = [
      testo TEXT NOT NULL,
      quando TEXT NOT NULL
    );
-   CREATE INDEX feedback_studente ON feedback(studente_id, id);`
+   CREATE INDEX feedback_studente ON feedback(studente_id, id);`,
+
+  // 9. Agganci SST del docente, separati dal portfolio. L'impronta rende obsoleto un aggancio se l'attività cambia.
+  `CREATE TABLE sst_revisioni (
+     studente_id INTEGER NOT NULL REFERENCES studenti(id),
+     attivita TEXT NOT NULL,
+     impronta TEXT NOT NULL,
+     versione INTEGER NOT NULL DEFAULT 1,
+     docente_id INTEGER NOT NULL REFERENCES docenti(id),
+     situazioni TEXT NOT NULL,
+     osservata INTEGER NOT NULL DEFAULT 0 CHECK (osservata IN (0,1)),
+     quando TEXT NOT NULL,
+     PRIMARY KEY(studente_id, attivita)
+   );`
 ];
 
 function apri(percorso) {

@@ -1,6 +1,6 @@
 # Mappe delle situazioni di lavoro (SST): pilota su Informatica, Elettrico ed Estetica
 
-Scritto il 27 novembre 2026. Prime mappe delle situazioni di lavoro e primo motore di associazione automatica. **Non c'è ancora interfaccia**: qui si verifica se mappe e lessico reggono, prima di toccare portfolio e area docenti.
+Scritto il 27 novembre 2026. Prime mappe delle situazioni di lavoro e primo motore di associazione automatica. **Aggiornamento 30/11:** interfaccia pilota nel portfolio (conferma facoltativa nel passo competenze) e area docenti (coda per classe, revisione per attività, parole nuove in sola proposta). Le mappe restano bozze, non validate.
 
 ## L'idea in breve
 
@@ -134,3 +134,9 @@ Con l'aggancio del docente e `paroleNuove` queste parole entrano nel lessico.
 2. Aggiungilo all'elenco `INDIRIZZI` di `strumenti/prova-mappa.cjs`.
 3. Controllalo con `S.verificaMappa(mappa, competenze)`: campi obbligatori, id unici, competenze esistenti, lessico, contesti.
 4. Provalo sulle frasi di quell'indirizzo.
+
+## Integrazione pilota 30/11
+
+`js/sst-portale.js` riusa le quattro mappe senza cambiare il motore. Lo studente può confermare o rifiutare i suggerimenti senza cambiare automaticamente le competenze regionali. Il docente può agganciare fino a tre situazioni o lasciare fuori mappa, dichiarare osservazione diretta; la migrazione 9 conserva l'aggancio separato dal documento. Impronta dell'attività: ogni cambiamento rende obsoleta la revisione; PUT con impronta vecchia restituisce 409. Letture e salvataggi sono registrati. La coda di classe mostra conteggi, non testi. Le parole nuove sono solo proposte locali al docente, non vengono aggiunte al lessico. Nessuna certificazione o livello attribuito automaticamente. Le associazioni non vengono ancora importate in bilancio, diario o CV. Servono frasi reali anonime, revisione mappe, soglie e collaudo.
+
+La vista individuale delle competenze riporta inoltre conteggi separati degli agganci e delle osservazioni SST correnti, senza promuoverli a prova dichiarata. Versione dell'aggancio controllata per impedire sovrascritture concorrenti tra docenti.

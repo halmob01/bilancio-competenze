@@ -92,7 +92,7 @@ Restano esclusi: badge, punteggi, confetti, mascotte, foto stock, sfumature, omb
 
 ## 7. Accessibilità (verificata sui contrasti della skill)
 
-- `#D91A2A` su bianco 4,96:1 e su `#F5F5F5` circa 4,55:1: va bene anche per testo normale (occhielli, link).
+- `#D91A2A` su bianco 5,08:1 e su `#F5F5F5` 4,66:1: va bene anche per testo normale (occhielli, link).
 - Bianco su `#D91A2A` 5,89:1: pulsanti e piè di pagina.
 - `#333333` su bianco 12,6:1; `#666666` su bianco 5,7:1.
 - Bordi dei campi a 3,4:1; target di almeno 44 px; percorso completo da tastiera.

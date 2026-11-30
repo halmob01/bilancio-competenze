@@ -63,9 +63,11 @@
   function chiedi(t, ok, conferma) { messaggio(t, { ok: ok, conferma: conferma }); }
 
   // Una finestra con un contenuto qualsiasi (moduli, schede, password).
+  let numeroFinestra = 0;
   function finestra(titolo, contenuto, classe) {
-    const d = h('dialog', { class: 'finestra' + (classe ? ' ' + classe : ''), 'aria-labelledby': 'finestra-titolo' },
-      h('h2', { id: 'finestra-titolo', text: titolo }), contenuto);
+    const titoloId = 'finestra-titolo-' + (++numeroFinestra);
+    const d = h('dialog', { class: 'finestra' + (classe ? ' ' + classe : ''), 'aria-labelledby': titoloId },
+      h('h2', { id: titoloId, text: titolo }), contenuto);
     d.addEventListener('close', function () { d.remove(); });
     document.body.appendChild(d);
     d.showModal();
@@ -275,29 +277,44 @@
       if (!g) { g = { titolo: c.gruppo, voci: [] }; gruppi.push(g); }
       g.voci.push(c);
     });
+    const filtro = h('select', { id: 'filtro-competenze' },
+      h('option', { value: 'tutte', text: 'Tutte le risposte' }),
+      h('option', { value: 'senza-prova', text: 'Dichiarate senza prova' }),
+      h('option', { value: 'non-risposto', text: 'Non hanno risposto' }),
+      d.livelli.map(function (l) { return h('option', { value: l.id, text: l.breve || l.id }); }));
+    const risultati = h('div', { class: 'competenze-classe' });
     const scheda = function (c) {
+      const tutti = d.studenti.map(function (s) { return { s: s, r: s.risposte[c.id] }; });
       const risposte = d.studenti.map(function (s) { return { s: s, r: s.risposte[c.id] }; }).filter(function (x) { return x.r && x.r.livello; });
       const conProva = risposte.filter(function (x) { return x.r.prova; }).length;
       const dichiarano = risposte.filter(function (x) { return (d.livelli.find(function (l) { return l.id === x.r.livello; }) || {}).dichiara; }).length;
       const riassunto = risposte.length
         ? risposte.length + (risposte.length === 1 ? ' risposta' : ' risposte') + (dichiarano ? ' · ' + conProva + ' su ' + dichiarano + ' con prova' : '')
         : 'Nessuna risposta';
+      const filtrate = filtro.value === 'tutte' ? risposte : filtro.value === 'non-risposto' ? tutti.filter(function (x) { return !x.r || !x.r.livello; }) : filtro.value === 'senza-prova' ? risposte.filter(function (x) { return !x.r.prova && (d.livelli.find(function (l) { return l.id === x.r.livello; }) || {}).dichiara; }) : risposte.filter(function (x) { return x.r.livello === filtro.value; });
+      if (filtro.value !== 'tutte' && !filtrate.length) return null;
       return h('details', { class: 'dettagli competenza' },
         h('summary', null, h('span', { class: 'competenza__frase', text: c.semplice }), h('span', { class: 'meta competenza__conta', text: riassunto })),
         h('div', { class: 'dettagli__corpo' },
           h('p', { class: 'meta', text: 'Competenza regionale: ' + c.ufficiale }),
-          risposte.length ? h('ul', { class: 'competenza__studenti' }, risposte.map(function (x) {
+          filtrate.length ? h('ul', { class: 'competenza__studenti' }, filtrate.map(function (x) {
             return h('li', null, h('a', { href: '#/studente/' + x.s.id, text: x.s.cognome + ' ' + x.s.nome }), ' ',
-              h('span', { class: 'meta', text: D.livelloTesto(x.r, d.livelli) + (x.r.attivita ? ' · ' + x.r.attivita + (x.r.attivita === 1 ? ' attività' : ' attività') : '') }));
+              h('span', { class: 'meta', text: (x.r && x.r.livello ? D.livelloTesto(x.r, d.livelli) : 'Non ha risposto') + (x.r && x.r.attivita ? ' · ' + x.r.attivita + (x.r.attivita === 1 ? ' attività' : ' attività') : '') }));
           })) : null,
           d.studenti.length - risposte.length ? h('p', { class: 'meta', text: 'Non hanno risposto: ' + (d.studenti.length - risposte.length) + ' su ' + d.studenti.length + '.' }) : null));
     };
+    function aggiornaRisultati() {
+      risultati.textContent = '';
+      gruppi.forEach(function (g) { const v = g.voci.map(scheda).filter(Boolean); if (v.length) aggiungi(risultati, h('section', { class: 'competenze-gruppo' }, h('h3', { text: g.titolo }), v)); });
+      if (!risultati.children.length) aggiungi(risultati, h('p', { class: 'vuoto', text: 'Nessun risultato per il filtro scelto.' }));
+    }
+    filtro.addEventListener('change', aggiornaRisultati); aggiornaRisultati();
     return h('div', { class: 'competenze-classe' },
       h('div', { class: 'pannello__azioni' },
         d.figura ? h('p', { class: 'meta', text: d.figura.nome + ' · ' + d.figura.titolo + ' · livello EQF ' + d.figura.eqf + ' del titolo di riferimento (non un livello raggiunto). Autovalutazione degli studenti, non certificazione (D.Lgs. 13/2013).' }) : null,
         h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { scaricaTesto(D.csvCompetenze(d), D.nomeFileCsv(d.classe, null, 'competenze'), 'text/csv;charset=utf-8'); } }, 'Esporta le competenze in CSV')),
       h('p', { class: 'meta', text: 'Si vedono solo i livelli scelti e se c\'è una prova. I testi degli studenti no.' }),
-      gruppi.map(function (g) { return h('section', { class: 'competenze-gruppo' }, h('h3', { text: g.titolo }), g.voci.map(scheda)); }));
+      h('div', { class: 'campo campo--stretto' }, h('label', { for: 'filtro-competenze', text: 'Filtra risposte' }), filtro), risultati);
   }
 
   function scaricaTesto(testoFile, nomeFile, tipo) {
@@ -493,10 +510,11 @@
         h('section', null, h('h2', { class: 'meta occhiello', text: 'Percorsi' }),
           h('ul', { class: 'percorsi-studente' }, PERCORSI.map(function (p) {
             const x = r[0].json.percorsi[p.id];
-            return h('li', null, h('span', { class: 'percorsi-studente__nome', text: p.titolo }), stato(x),
+            return h('li', null, h('button', { type: 'button', class: 'pulsante pulsante--testo percorsi-studente__nome', onclick: function () { apriDocumento(s, p.id === 'curriculum' ? 'cv' : p.id, p.titolo); } }, p.titolo), stato(x),
               h('span', { class: 'meta', text: x && x.aggiornato ? 'Modificato il ' + new Date(x.aggiornato).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + (x.autore && x.autore.tipo === 'docente' ? ' da ' + (x.autore.nome || 'un docente') : '') : '' }));
           })),
           h('p', { class: 'meta', text: 'Spazio usato: ' + D.formatoByte(s.byte) + ' su ' + D.formatoByte(quota.quota || 1073741824) + ' · ' + s.foto + ' foto · ' + s.file + ' file' })),
+        h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { mostraFeedback(s); } }, 'Restituzioni dei docenti'),
         sezioneCompetenze(r[4]),
         h('section', null, h('h2', { class: 'meta occhiello', text: attivita.length === 1 ? 'Un\'attività' : attivita.length + ' attività' }),
           attivita.length ? ['anno1', 'anno2', 'anno3', 'anno4', ''].map(function (a) {
@@ -506,6 +524,107 @@
               h('ul', { class: 'galleria' }, el.map(function (x) { return cartaAttivita(s, x, allegati); })));
           }) : h('p', { class: 'vuoto', text: 'Ancora nessuna attività.' }))
       ]);
+    });
+  }
+
+  // Lettura in memoria, non nel localStorage. Il CV mostra solo la parte formativa/professionale.
+  const ETICHETTE = { capire: 'Capire', fare: 'Fare', collaborare: 'Collaborare', verificare: 'Verificare', spiegare: 'Spiegare', migliorare: 'Migliorare', id: 'Scelta', anni: 'Il percorso', esperienze: 'Esperienze', sofare: 'Situazioni comuni', regionali: 'Competenze regionali', sguardo: 'Sguardo critico',
+    attivita: 'Attività', tirocini: 'Tirocini', settimane: 'Settimane', entrata: 'Racconto il CFP', uscita: 'Che cosa faccio dopo',
+    fatto: 'Che cosa ha fatto', imparato: 'Che cosa ha imparato', difficolta: 'Difficoltà', aiuto: 'Aiuto', livello: 'Livello dichiarato', esempio: 'Esempio',
+    prova: 'Prova', azione: 'Azione', quando: 'Periodo', contesto: 'Contesto', nota: 'Nota', come: 'Come', anno1: 'I anno', anno2: 'II anno', anno3: 'III anno', anno4: 'IV anno',
+    formazione: 'Formazione', lavoro: 'Esperienze lavorative', profilo: 'Profilo professionale', occupazione: 'Lavoro cercato', competenze: 'Competenze',
+    digitali: 'Competenze digitali', lingueElenco: 'Lingue', altro: 'Interessi e altro', comunicato: 'Ha comunicato assenze/ritardi' };
+  const NOMI_DOC = { portfolio: 'Attività', diario: 'Diario', bilancio: 'Bilancio', cv: 'Curriculum', orientamento: 'Orientamento' };
+  const CAMPI_DOC = { portfolio: ['attivita'], diario: ['tirocini'], bilancio: ['anni','esperienze','sofare','regionali','sguardo'], orientamento: ['entrata','uscita'] };
+  const ESCLUDI = new Set(['id','versione','codice','aggiornato','inviato','corrente','foto','file','formato','importato','diario','telefono','email','nascita','nazionalita','consenso']);
+  function etichetta(k) { const comp = C && C.trova(k); return (comp && comp.semplice) || ETICHETTE[k] || k.replace(/([a-z])([A-Z])/g, '$1 $2'); }
+  function vociDocumento(d) {
+    if (d === null || d === undefined || d === '') return null;
+    if (typeof d === 'boolean') return h('span', { text: d ? 'Sì' : 'No' });
+    if (typeof d !== 'object') return h('span', { class: 'testo-libero', text: String(d) });
+    const figli = Object.keys(d).filter(function (k) { return !ESCLUDI.has(k) || (k === 'id' && ['lavoro','apprendistato','quarto','scuola','ifts','its','quinto','nonso'].includes(d[k])); }).map(function (k) {
+      const v = vociDocumento(d[k]); if (!v) return null;
+      return h('div', { class: 'lettura-doc__voce' }, h('strong', { text: Array.isArray(d) ? 'Voce ' + (Number(k) + 1) : etichetta(k) }), v);
+    }).filter(Boolean);
+    return figli.length ? h('div', { class: 'lettura-doc__gruppo' }, figli) : null;
+  }
+  function contenutoDocumento(tipo, dati, attivita) {
+    if (!dati) return h('p', { class: 'vuoto', text: 'Nessun documento salvato.' });
+    let d = {};
+    if (tipo === 'cv') {
+      const cv = dati.cv || {};
+      ['occupazione','profilo','formazione','lavoro','competenze','digitali','lingue','lingueElenco','altro'].forEach(function (k) { d[k] = cv[k]; });
+    } else {
+      (CAMPI_DOC[tipo] || []).forEach(function (k) { d[k] = dati[k]; });
+      if (tipo === 'portfolio' && attivita) d.attivita = (d.attivita || []).filter(function (a) { return a.id === attivita; });
+    }
+    return vociDocumento(d) || h('p', { class: 'vuoto', text: 'Non ci sono ancora risposte.' });
+  }
+  function apriDocumento(s, tipo, titolo, attivita) {
+    const n = numero, via = 'studenti/' + s.id + '/documenti/' + tipo;
+    api('GET', via).then(function (r) {
+      if (n !== numero || !controlla(r)) return;
+      if (r.stato !== 200) { avvisa('Documento non disponibile.'); return; }
+      const x = r.json;
+      const corpo = h('div', { class: 'scheda-docente' }, h('p', { class: 'meta', text: 'Modalità docente · sola lettura · revisione ' + x.rev }),
+        contenutoDocumento(tipo, x.dati, attivita));
+      const d = finestra(titolo + ' — ' + s.nome + ' ' + s.cognome, corpo, 'finestra--larga');
+      if (x.rev && x.dati) {
+        const area = h('textarea', { rows: '4', maxlength: '2000', id: 'feedback-testo' });
+        const osserva = h('input', { type: 'checkbox', id: 'feedback-osservata' });
+        const esito = h('p', { role: 'status', class: 'meta' });
+        const invia = h('button', { type: 'button', class: 'pulsante' }, 'Invia restituzione');
+        invia.addEventListener('click', function () {
+          if (!area.value.trim()) { esito.textContent = 'Scrivi una restituzione.'; return; }
+          invia.disabled = true;
+          api('POST', 'studenti/' + s.id + '/feedback', { tipo: tipo, rev: x.rev, testo: area.value, attivita: attivita || '', osservata: !!attivita && osserva.checked }).then(function (z) {
+            if (!d.open) return;
+            if (z.stato === 200) { area.value = ''; osserva.checked = false; esito.textContent = 'Restituzione inviata allo studente.'; }
+            else esito.textContent = z.stato === 409 ? 'Il documento è cambiato o il limite è raggiunto. Chiudi e riapri.' : 'Invio non riuscito.';
+            invia.disabled = false;
+          });
+        });
+        aggiungi(corpo, h('section', { class: 'lettura-doc__feedback' },
+          h('h3', { text: 'Restituzione allo studente' }), h('p', { class: 'meta', text: 'Firmata e riferita a questa revisione. Non modifica le risposte.' }),
+          h('div', { class: 'campo' }, h('label', { for: 'feedback-testo', text: 'Commento o proposta di correzione' }), area),
+          attivita ? h('label', { class: 'scelta', for: 'feedback-osservata' }, osserva, 'Ho osservato direttamente questa attività (non è una certificazione).') : null, invia, esito));
+        const cronologia = h('details', { class: 'dettagli' }, h('summary', { text: 'Revisioni precedenti' }));
+        cronologia.addEventListener('toggle', function () {
+          if (!cronologia.open || cronologia.dataset.caricata) return;
+          cronologia.dataset.caricata = '1';
+          api('GET', via + '/revisioni').then(function (v) {
+            if (!d.open) return;
+            if (v.stato !== 200) { aggiungi(cronologia, h('p', { text: 'Revisioni non disponibili.' })); return; }
+            aggiungi(cronologia, h('ul', null, (v.json.revisioni || []).map(function (rev) {
+              return h('li', null, h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: function () {
+                api('GET', via + '/revisioni/' + rev.rev).then(function (z) {
+                  if (!d.open || z.stato !== 200) return;
+                  const prima = h('div', { class: 'scheda-docente' }, contenutoDocumento(tipo, z.json.dati, attivita));
+                  const storico = finestra('Revisione ' + rev.rev + ' — sola lettura', prima, 'finestra--larga');
+                  aggiungi(prima, h('button', { type: 'button', class: 'pulsante', onclick: function () { storico.close(); } }, 'Chiudi'));
+                });
+              } }, 'Revisione ' + rev.rev + ' · ' + new Date(rev.quando).toLocaleString('it-IT') + ' · ' + (rev.autore.nome || 'Studente')));
+            })));
+          });
+        });
+        aggiungi(corpo, cronologia);
+      }
+      aggiungi(corpo, h('button', { type: 'button', class: 'pulsante', onclick: function () { d.close(); } }, 'Chiudi'));
+    });
+  }
+  function mostraFeedback(s) {
+    const n = numero;
+    api('GET', 'studenti/' + s.id + '/feedback').then(function (r) {
+      if (n !== numero || !controlla(r)) return;
+      if (r.stato !== 200) { avvisa('Restituzioni non disponibili.'); return; }
+      const corpo = h('div', { class: 'scheda-docente' });
+      const d = finestra('Restituzioni — ' + s.nome, corpo, 'finestra--larga');
+      const v = r.json.feedback || [];
+      aggiungi(corpo, v.length ? v.map(function (f) { return h('section', { class: 'lettura-doc__feedback' },
+        h('h3', { text: (NOMI_DOC[f.tipo] || f.tipo) + (f.titoloAttivita ? ' — ' + f.titoloAttivita : '') }),
+        h('p', { class: 'meta', text: f.docente + ' · ' + new Date(f.quando).toLocaleString('it-IT') + ' · revisione ' + f.rev + (f.osservata ? ' · attività osservata' : '') }),
+        h('p', { class: 'testo-libero', text: f.testo })); }) : h('p', { text: 'Nessuna restituzione.' }));
+      aggiungi(corpo, h('button', { type: 'button', class: 'pulsante', onclick: function () { d.close(); } }, 'Chiudi'));
     });
   }
 
@@ -559,7 +678,11 @@
       comp.length ? sez('Che cosa sa fare', h('ul', { class: 'competenze' }, comp.map(function (c) { return h('li', { text: c.semplice }); }))) : null,
       a.difficolta ? sez('Che cosa è stato difficile', h('p', { class: 'testo-libero', text: a.difficolta })) : null,
       a.aiuto ? sez('Chi o che cosa lo ha aiutato', h('p', { class: 'testo-libero', text: a.aiuto })) : null,
-      h('div', { class: 'dialogo__azioni' }, h('button', { type: 'button', class: 'pulsante', onclick: function () { d.close(); } }, 'Chiudi'))
+      h('div', { class: 'dialogo__azioni' },
+        h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () {
+          d.close(); apriDocumento(s, 'portfolio', 'Attività', a.id);
+        } }, 'Restituzione o osservazione'),
+        h('button', { type: 'button', class: 'pulsante', onclick: function () { d.close(); } }, 'Chiudi'))
     ]);
   }
 

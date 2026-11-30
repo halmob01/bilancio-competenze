@@ -142,7 +142,22 @@ const MIGRAZIONI = [
      autore_tipo TEXT NOT NULL,
      autore_id INTEGER NOT NULL
    );
-   CREATE INDEX cestino_studente ON cestino(studente_id, quando);`
+   CREATE INDEX cestino_studente ON cestino(studente_id, quando);`,
+
+  // 8. Restituzioni firmate, separate dalle risposte dello studente.
+  `CREATE TABLE feedback (
+     id INTEGER PRIMARY KEY,
+     studente_id INTEGER NOT NULL REFERENCES studenti(id),
+     docente_id INTEGER NOT NULL REFERENCES docenti(id),
+     tipo TEXT NOT NULL,
+     rev INTEGER NOT NULL,
+     attivita TEXT NOT NULL DEFAULT '',
+     titolo_attivita TEXT NOT NULL DEFAULT '',
+     osservata INTEGER NOT NULL DEFAULT 0 CHECK (osservata IN (0, 1)),
+     testo TEXT NOT NULL,
+     quando TEXT NOT NULL
+   );
+   CREATE INDEX feedback_studente ON feedback(studente_id, id);`
 ];
 
 function apri(percorso) {

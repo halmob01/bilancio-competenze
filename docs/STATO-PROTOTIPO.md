@@ -15,7 +15,7 @@ Questo è il quadro operativo corrente; i resoconti precedenti sono conservati c
 | Catalogo | Tecnico-professionali, base, trasversali, articolazioni, fonti regionali | Frasi semplici e corrispondenze da validare; curvatura Informatica dal PFP |
 | SST | Motore puro separato dai contenuti; quattro mappe, 68 situazioni | Validazione su testi reali, ampliamento e integrazione UI |
 | Backend | Node/SQLite, QR/codice, sessioni, sincronizzazione, conflitti, revisioni, foto/file e cestino | Offline completo, sicurezza finale e installazione |
-| Docenti | Classi, cartellini, account, avanzamento, CSV, attività e vista competenze | Lettura/correzione completa, feedback, filtri, validazione evidenze, coda SST |
+| Docenti | Classi, cartellini, account, avanzamento, CSV, attività e vista competenze | Lettura dei documenti, storico e feedback firmati implementati nel ramo area docenti; filtri per livello e prove implementati; restano correzione diretta, validazione evidenze per competenza, coda SST |
 | Produzione | Script di installazione, servizio, backup predisposti | Dominio dedicato, DPO, backup esterno, aggiornamento/rollback, collaudo e installazione |
 
 Le importazioni sono su richiesta e in sola lettura. Il portale statico su GitHub Pages funziona sul dispositivo; le funzioni server sono implementate nel codice, non installate sul server scolastico. Il vecchio Foglio Google è un esperimento legacy, disattivato nel pacchetto server; non è il sistema di produzione. La foto del CV e le correzioni manuali del foglio non sono ancora integralmente sincronizzate. Associazione automatica, autovalutazione e certificazione sono atti distinti.
@@ -29,6 +29,10 @@ Le importazioni sono su richiesta e in sola lettura. Il portale statico su GitHu
 - [ ] Esperienza studente: import portfolio e competenze regionali nel CV, sincronizzare foto CV e correzioni, service worker, accessibilità, traduzioni e dettatura (previa verifica privacy); valutare QR PC.
 - [ ] Produzione: guida deploy, VirtualHost dedicato senza PHP, secondo fattore docenti o restrizione di rete, script aggiorna.sh con test e rollback, backup fuori server con ripristino provato, aggiornamenti di sicurezza, PORTALE_ORIGINE e parere DPO. Concordare gestione e conservazione dati; installazione per ultima.
 - [ ] Sperimentare con gruppi dei tre indirizzi, telefoni iOS/Android reali, PC condivisi, rete intermittente, lettori di schermo e Word Windows/Mac; misurare qualità delle risposte e usabilità.
+
+## Area docenti — incremento 30/11
+
+Lettura dei cinque documenti dal pannello, storico in sola lettura, restituzioni firmate separate dalle risposte e osservazione di singole attività. I filtri della vista competenze consentono di trovare livelli, dichiarazioni senza prova e risposte mancanti. Gli studenti vedono le restituzioni dalla home autenticata. Migrazione 8. Il CV mostra solo le sezioni professionali/formative; il contratto API storico non cambia. Nessuna modifica diretta dell'autovalutazione dall'interfaccia. Restano da definire permessi per correzioni dirette, ritiro delle restituzioni e validazione delle competenze. Nessuna certificazione automatica.
 
 ## Verifiche e limiti
 

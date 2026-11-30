@@ -164,6 +164,7 @@ const MIGRAZIONI = [
      studente_id INTEGER NOT NULL REFERENCES studenti(id),
      attivita TEXT NOT NULL,
      impronta TEXT NOT NULL,
+     versione INTEGER NOT NULL DEFAULT 1,
      docente_id INTEGER NOT NULL REFERENCES docenti(id),
      situazioni TEXT NOT NULL,
      osservata INTEGER NOT NULL DEFAULT 0 CHECK (osservata IN (0,1)),

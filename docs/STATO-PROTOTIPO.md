@@ -156,4 +156,4 @@ Dalle prime prove con studenti: il bilancio era troppo complesso, da desktop era
 
 ## SST — integrazione pilota 30/11
 
-Portfolio: proposte facoltative e rifiuto. Docenti: coda per classe, aggancio per attività, osservazione separata e parole nuove proposte. Migrazione 9; nessuna modifica automatica dei livelli o delle competenze dichiarate. Da completare: validazione delle mappe su frasi reali, griglia SST per dimensione, aggregazione nelle viste competenze, collegamenti in sola lettura agli altri moduli e collaudo visivo.
+Portfolio: proposte facoltative e rifiuto. Docenti: coda per classe, aggancio per attività, osservazione separata e parole nuove proposte. Migrazione 9; nessuna modifica automatica dei livelli o delle competenze dichiarate. Da completare: validazione delle mappe su frasi reali, griglia SST per dimensione, aggregazione nella vista di classe (quella individuale distingue già gli agganci SST), collegamenti in sola lettura agli altri moduli e collaudo visivo.

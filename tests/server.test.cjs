@@ -817,11 +817,16 @@ test('SST pilota: aggancio docente separato, permessi, revisione obsoleta', asyn
     assert.equal((await p.chiedi('GET',via,undefined,sc)).stato,403);
     const r=await p.chiedi('GET',via,undefined,dc); assert.equal(r.stato,200);
     const caso=r.json.casi[0]; assert.equal(caso.revisione,null);
-    const b={impronta:caso.impronta,situazioni:[id],osservata:true};
+    const b={impronta:caso.impronta,versione:caso.versione,situazioni:[id],osservata:true};
     assert.equal((await p.chiedi('PUT',via+'/a1234567',b,sc)).stato,403);
     assert.equal((await p.chiedi('PUT',via+'/a1234567',{...b,situazioni:['inesistente']},dc)).stato,400);
     assert.equal((await p.chiedi('PUT',via+'/a1234567',b,dc)).stato,200);
     const q=await p.chiedi('GET',via,undefined,dc); assert.equal(q.json.casi[0].revisione.osservata,true);
+    assert.equal((await p.chiedi('PUT',via+'/a1234567',b,dc)).stato,409,'aggancio concorrente');
+    const comp=await p.chiedi('GET','/api/studenti/'+a.id+'/competenze',undefined,dc);
+    const cid=SST.elenco('elettrico')[0].competenza;
+    assert.equal(comp.json.risposte[cid].sst.osservate,1);
+    assert.equal(comp.json.risposte[cid].livello,'');
     const cl=await p.chiedi('GET','/api/classi/'+k.classeId+'/sst',undefined,dc); assert.equal(cl.json.studenti.find(s=>s.id===a.id).osservate,1);
     const prima=await p.chiedi('GET','/api/documenti/portfolio',undefined,sc); assert.equal(prima.json.rev,v.json.rev);
     dati.attivita[0].fatto='Ho cambiato descrizione';

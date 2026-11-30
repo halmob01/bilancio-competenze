@@ -543,7 +543,7 @@
     if (!S || !p.indirizzo || !a.fatto.trim()) return null;
     const esito = S.analizza(a, p.indirizzo);
     const scelte = S.scelte(a, p.indirizzo);
-    const lista = esito.situazioni.length ? esito.situazioni : esito.candidati;
+    const lista = [...new Map(esito.situazioni.concat(esito.candidati).map(x => [x.id, x])).values()];
     if (!lista.length && !a.sstRifiutata) return null;
     return h('section', { class: 'avviso' },
       h('h3', { text: 'È questo che hai fatto?' }),

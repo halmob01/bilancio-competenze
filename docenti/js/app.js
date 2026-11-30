@@ -667,10 +667,11 @@
         salva.onclick=function(){
           if(osserva.checked&&!scelti.size){esito.textContent='Scegli una situazione per dichiararla osservata.';return;}
           salva.disabled=true;
-          api('PUT',via+'/'+encodeURIComponent(a.id),{impronta:a.impronta,situazioni:[...scelti],osservata:osserva.checked}).then(function(z){
+          api('PUT',via+'/'+encodeURIComponent(a.id),{impronta:a.impronta,versione:a.versione,situazioni:[...scelti],osservata:osserva.checked}).then(function(z){
             if(!d.open)return;
             salva.disabled=false;
-            if(z.stato!==200){esito.textContent=z.stato===409?'Attività cambiata. Chiudi e riapri.':'Salvataggio non riuscito.';return;}
+            if(z.stato!==200){esito.textContent=z.stato===409?'Attività o revisione cambiata. Chiudi e riapri.':'Salvataggio non riuscito.';return;}
+            a.versione=z.json.versione;
             esito.textContent='Aggancio salvato. Parole da valutare (non aggiunte automaticamente): '+(z.json.parole||[]).flatMap(x=>x.parole).join(', ');
           });
         };
@@ -691,12 +692,12 @@
   function sezioneCompetenze(r) {
     if (!r || r.stato !== 200) return null;
     const d = r.json;
-    const risposte = d.competenze.filter(function (c) { return d.risposte[c.id] && d.risposte[c.id].livello; });
+    const risposte = d.competenze.filter(function (c) { return d.risposte[c.id] && (d.risposte[c.id].livello || d.risposte[c.id].sst); });
     if (!risposte.length) return null;
     return h('section', null, h('h2', { class: 'meta occhiello', text: 'Competenze regionali' }),
       h('ul', { class: 'competenza__studenti' }, risposte.map(function (c) {
         const x = d.risposte[c.id];
-        return h('li', null, h('strong', { text: c.semplice }), ' ', h('span', { class: 'meta', text: D.livelloTesto(x, d.livelli) + (x.attivita ? ' · ' + x.attivita + (x.attivita === 1 ? ' attività' : ' attività') : '') }));
+        return h('li', null, h('strong', { text: c.semplice }), ' ', h('span', { class: 'meta', text: (x.livello ? D.livelloTesto(x, d.livelli) : 'Non dichiarata') + (x.attivita ? ' · ' + x.attivita + ' attività dichiarate' : '') + (x.sst ? ' · SST: ' + x.sst.agganciate + ' agganciate, ' + x.sst.osservate + ' osservate' : '') }));
       })));
   }
 

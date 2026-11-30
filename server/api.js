@@ -670,10 +670,11 @@ function creaApi(db, opzioni) {
     const b = lb ? BILANCIO.normalizza(JSON.parse(lb.dati)) : BILANCIO.statoVuoto();
     const p = lp ? JSON.parse(lp.dati) : null;
     const out = {};
+    const sst = conteggiSST(q.studente.get(studenteId));
     elenco.forEach(function (x) {
       const r = b.regionali[x.id];
       const l = r ? DATI.AUTONOMIA.find(function (a) { return a.id === r.livello; }) : null;
-      out[x.id] = { livello: l ? l.id : '', prova: !!(l && l.dichiara && BILANCIO.haProvaRegionale(b, x.id, p)), attivita: BILANCIO.attivitaPer(p, x.id).length };
+      out[x.id] = { livello: l ? l.id : '', prova: !!(l && l.dichiara && BILANCIO.haProvaRegionale(b, x.id, p)), attivita: BILANCIO.attivitaPer(p, x.id).length, ...(sst[x.id] ? { sst: sst[x.id] } : {}) };
     });
     return { regionali: b.regionali, risposte: out };
   }
@@ -785,7 +786,7 @@ function creaApi(db, opzioni) {
   // Pilota SST: il docente aggancia un'attività, non modifica il documento né certifica competenze.
   const leggiSST = db.prepare('SELECT r.*, d.nome AS docente FROM sst_revisioni r JOIN docenti d ON d.id = r.docente_id WHERE r.studente_id = ?');
   const salvaSST = db.prepare(`INSERT INTO sst_revisioni(studente_id, attivita, impronta, docente_id, situazioni, osservata, quando)
-    VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(studente_id, attivita) DO UPDATE SET impronta=excluded.impronta, docente_id=excluded.docente_id, situazioni=excluded.situazioni, osservata=excluded.osservata, quando=excluded.quando`);
+    VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(studente_id, attivita) DO UPDATE SET impronta=excluded.impronta, docente_id=excluded.docente_id, situazioni=excluded.situazioni, osservata=excluded.osservata, quando=excluded.quando, versione=sst_revisioni.versione+1`);
   function improntaSST(a, ind) { return crypto.createHash('sha256').update(JSON.stringify([ind, a])).digest('hex'); }
   function quadroSST(s) {
     const d = leggiDocumento(s.id, 'portfolio');
@@ -797,9 +798,18 @@ function creaApi(db, opzioni) {
       const r = precedenti.get(a.id);
       const corrente = r && r.impronta === impronta;
       const revisione = corrente ? { situazioni: JSON.parse(r.situazioni), osservata: !!r.osservata, docente: r.docente, quando: r.quando } : null;
-      return { id: a.id, testo: a.fatto, anno: a.anno, luogo: a.luogo, impronta, revisione, obsoleta: !!r && !corrente, ...esito };
+      return { id: a.id, testo: a.fatto, anno: a.anno, luogo: a.luogo, impronta, versione: r ? r.versione : 0, revisione, obsoleta: !!r && !corrente, ...esito };
     });
     return { rev: d.rev, indirizzo: ind, mappa: SST.elenco(ind), casi };
+  }
+  function conteggiSST(s) {
+    if (!s) return {};
+    const v = quadroSST(s), m = new Map(v.mappa.map(x=>[x.id,x.competenza])), out = {};
+    v.casi.filter(a=>a.revisione).forEach(a=>{
+      const ids = new Set(a.revisione.situazioni.map(id=>m.get(id)).filter(Boolean));
+      ids.forEach(id=>{ const x=out[id] || (out[id]={agganciate:0,osservate:0}); x.agganciate++; if(a.revisione.osservata)x.osservate++; });
+    });
+    return out;
   }
   rotta('GET', '/api/studenti/:id/sst', serveDocente, function(c,p) {
     const s = q.studente.get(intero(p.id));
@@ -827,11 +837,12 @@ function creaApi(db, opzioni) {
       const a = d.dati && d.dati.attivita.find(x=>x.id===p.att);
       if (!a || !a.fatto.trim()) return [404,{ok:false,errore:'attivita'}];
       const impronta = improntaSST(a,s.indirizzo);
-      if (b.impronta !== impronta) return [409,{ok:false,errore:'conflitto'}];
+      const precedente = leggiSST.all(s.id).find(x=>x.attivita===a.id);
+      if (b.impronta !== impronta || b.versione !== (precedente ? precedente.versione : 0)) return [409,{ok:false,errore:'conflitto'}];
       const ora=adesso();
       salvaSST.run(s.id,a.id,impronta,c.sessione.utente.id,JSON.stringify(b.situazioni),b.osservata?1:0,ora);
       q.registra.run(c.sessione.utente.id,s.id,'portfolio','aggancio SST',ora);
-      return [200,{ok:true,parole:b.situazioni.map(id=>({id,parole:SST.paroleNuove(a,s.indirizzo,id)}))}];
+      return [200,{ok:true,versione:(precedente ? precedente.versione : 0)+1,parole:b.situazioni.map(id=>({id,parole:SST.paroleNuove(a,s.indirizzo,id)}))}];
     });
   });
 

@@ -1,8 +1,8 @@
 # Percorsi per gli studenti — Identità visiva
 
-**Stato:** V3, 26 novembre 2026 (senza logo AFOL, nuovo sfondo e nuova impaginazione). Sostituisce la V1 (palette Babel e tipografia di sito-filosofia).
-**Fonte del brand:** skill `afol-brand`, copiata dalla repo `halmob01/cfp-news` in [`.claude/skills/afol-brand/`](.claude/skills/afol-brand/SKILL.md). Ogni valore lì è marcato come **Ufficiale** (linee guida AFOL), **Osservato** (misurato su sito e social) o **Proposta**. Qui non si inventano valori: si applicano quelli.
-**Vale per:** pagina iniziale, bilancio (`/bilancio/`), curriculum (`/cv/`), diario (`/diario/`) e la pagina Apps Script (`apps-script/Index.html`).
+**Stato:** V4, 30 novembre 2026 (senza logo AFOL, nuovo sfondo e nuova impaginazione). Sostituisce la V1 (palette Babel e tipografia di sito-filosofia).
+**Fonte del brand:** Corporate Identity Manual AFOL, febbraio 2022, secondo la skill aggiornata nella repository privata di comunicazione. La copia locale della skill del 26/11 è storica; in caso di divergenza prevalgono le regole sintetizzate qui. Il PDF e gli asset privati non sono ripubblicati.
+**Vale per:** pagina iniziale, bilancio (`/bilancio/`), curriculum (`/cv/`), diario (`/diario/`) portfolio, orientamento, pannello docenti e la pagina Apps Script (`apps-script/Index.html`).
 
 ## 1. Architettura di marca
 
@@ -26,8 +26,8 @@ Tono verbale invariato rispetto alla V1: diretto, rispettoso, non enfatico, doma
 
 | Ruolo | Token | Valore | Fonte |
 |---|---|---|---|
-| Rosso (unico) | `--afol-rosso` | `#CC0000` | Ufficiale |
-| Rosso al passaggio del mouse | `--afol-rosso-scuro` | `#A30000` | Proposta |
+| Rosso (unico) | `--afol-rosso` | `#D91A2A` | Ufficiale |
+| Rosso al passaggio del mouse | `--afol-rosso-scuro` | `#D91A2A` | Proposta |
 | Titoli | `--afol-nero` | `#1A1A1A` | Proposta |
 | Testo | `--afol-grigio-scuro` | `#333333` | Ufficiale |
 | Note, metadati | `--afol-grigio-medio` | `#666666` | Ufficiale |
@@ -38,11 +38,11 @@ Tono verbale invariato rispetto alla V1: diretto, rispettoso, non enfatico, doma
 | Fondo dei blocchi di aiuto | `--afol-fondo-rosato` | `#FCF3F4` | Osservato |
 | Superfici | `--afol-bianco` | `#FFFFFF` | Ufficiale |
 
-Regole: **un solo rosso** e molti neutri; il rosso per pulsanti, occhielli, linee e anelli; mai rosso su rosso; nessun secondo colore saturo, nemmeno per distinguere Elettrico, Informatica ed Estetica. Uno stato non dipende mai dal solo colore (la scelta attiva è anche in grassetto, il passo corrente ha anche il testo «Passo 2 di 6»).
+Regole: **un solo rosso** e molti neutri; il rosso per pulsanti, occhielli, linee e anelli; mai rosso su rosso; azzurro orientamento #81CBD1 e verde formazione #78C091 sono colori di campo ufficiali, predisposti come token ma non applicati ai moduli in questa PR; nessun colore per distinguere gli indirizzi. Uno stato non dipende mai dal solo colore (la scelta attiva è anche in grassetto, il passo corrente ha anche il testo «Passo 2 di 6»).
 
 ## 3. Carattere
 
-**Fira Sans**, una sola famiglia, self-hosted in `fonts/` (400, 600, 800, 900). Nessuna richiesta a Google Fonts: il sito non fa richieste di rete esterne. La gerarchia nasce dal peso:
+**Fira Sans**, con Calibri come fallback istituzionale, una sola famiglia, self-hosted in `fonts/` (400, 600, 800, 900). Nessuna richiesta a Google Fonts: il sito non fa richieste di rete esterne. La gerarchia nasce dal peso:
 
 | Elemento | Peso | Misura |
 |---|---|---|
@@ -79,7 +79,7 @@ Le sei regole di `reference/cerchi.md`: tratto uniforme (la parete dell'anello �
 
 ## 6. Componenti
 
-- **Pulsante principale**: fondo rosso, testo bianco 600, angoli 6 px, altezza 48 px; hover `#A30000`. Sul rosso è invertito.
+- **Pulsante principale**: fondo rosso, testo bianco 600, angoli 6 px, altezza 48 px; hover con segnale non cromatico, mantenendo il rosso istituzionale. Sul rosso è invertito.
 - **Pulsante secondario**: bordo 2 px rosso, testo rosso, fondo trasparente; hover fondo rosato.
 - **Fuoco da tastiera**: contorno 3 px `#1A1A1A` staccato di 2 px (bianco sulla fascia rossa).
 - **Testata**: bianca, filetto rosso di 4 px in alto, «← Tutti i percorsi», segno e nome del sito in 800.
@@ -92,8 +92,8 @@ Restano esclusi: badge, punteggi, confetti, mascotte, foto stock, sfumature, omb
 
 ## 7. Accessibilità (verificata sui contrasti della skill)
 
-- `#CC0000` su bianco 5,89:1 e su `#F5F5F5` circa 5,4:1: va bene anche per testo normale (occhielli, link).
-- Bianco su `#CC0000` 5,89:1: pulsanti e piè di pagina.
+- `#D91A2A` su bianco 4,96:1 e su `#F5F5F5` circa 4,55:1: va bene anche per testo normale (occhielli, link).
+- Bianco su `#D91A2A` 5,89:1: pulsanti e piè di pagina.
 - `#333333` su bianco 12,6:1; `#666666` su bianco 5,7:1.
 - Bordi dei campi a 3,4:1; target di almeno 44 px; percorso completo da tastiera.
 - Gli SVG decorativi dei cerchi sono sfondi CSS, quindi ignorati dagli screen reader.
@@ -104,3 +104,7 @@ Restano esclusi: badge, punteggi, confetti, mascotte, foto stock, sfumature, omb
 - `css/stile.css`: componenti, stampa del dossier e del curriculum.
 - `img/`: icona dei siti, catena dei cerchi (rossa e bianca), logo Europass del curriculum.
 - `.claude/skills/afol-brand/`: il brand kit completo, da consultare per qualsiasi nuovo materiale (anche social, video, slide).
+
+## 9. Allineamento al manuale 2022
+
+Il portale mantiene la scelta di non presentarsi con il logo istituzionale. L'anello di navigazione è un elemento funzionale del portale, non il simbolo AFOL isolato né un logo ufficiale. Nessuna modifica ai modelli CV personali. I colori di campo sono disponibili per futuri usi semantici, non decorativi. Da verificare in browser: contrasto e stati hover/focus, favicon PNG da rigenerare, eventuali colori codificati nelle esportazioni, e uniformità di tutte le pagine. Il viraggio fotografico del manuale riguarda materiali istituzionali, non le evidenze del portfolio.

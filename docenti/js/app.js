@@ -281,7 +281,7 @@
       h('option', { value: 'tutte', text: 'Tutte le risposte' }),
       h('option', { value: 'senza-prova', text: 'Dichiarate senza prova' }),
       h('option', { value: 'non-risposto', text: 'Non hanno risposto' }),
-      d.livelli.map(function (l) { return h('option', { value: l.id, text: l.testo || l.id }); }));
+      d.livelli.map(function (l) { return h('option', { value: l.id, text: l.breve || l.id }); }));
     const risultati = h('div', { class: 'competenze-classe' });
     const scheda = function (c) {
       const tutti = d.studenti.map(function (s) { return { s: s, r: s.risposte[c.id] }; });

@@ -1,5 +1,5 @@
 /* Portale dello studente — interfaccia con il brand kit AFOL Metropolitana.
-   Regole: un solo rosso (#CC0000) usato con parsimonia, molti neutri; una sola famiglia (Fira Sans),
+   Regole: un solo rosso (#D91A2A) usato con parsimonia, molti neutri; una sola famiglia (Fira Sans),
    gerarchia fatta di pesi; schede bianche su grigio chiaro; il sistema dei cerchi (linea con anelli)
    per l'avanzamento e come firma sotto i titoli di primo livello. Vedi design.md. */
 
@@ -124,7 +124,7 @@ body:has(.home) .avanzamento { display: none; }
   cursor: pointer;
   transition: background var(--durata), border-color var(--durata), color var(--durata);
 }
-.pulsante:hover { background: var(--c-rosso-scuro); border-color: var(--c-rosso-scuro); }
+.pulsante:hover { background: var(--c-rosso); text-decoration: underline; border-color: var(--c-rosso-scuro); }
 .pulsante--secondario { background: transparent; color: var(--c-rosso); }
 .pulsante--secondario:hover { background: var(--c-rosato); color: var(--c-rosso-scuro); border-color: var(--c-rosso-scuro); }
 .pulsante--piccolo { min-height: 44px; padding: 0 16px; font-size: 15px; }

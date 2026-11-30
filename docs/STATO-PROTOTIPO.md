@@ -1,4 +1,46 @@
-# Stato del prototipo V1
+# Stato del portale dello studente — 30 novembre 2026
+
+Questo è il quadro operativo corrente; i resoconti precedenti sono conservati come storia. Fonti: README, piano del portale, ripresa backend §§4.6–4.14, pilota SST, PR #25–31. La verifica è documentale: non sono stati rieseguiti i test né ispezionato il server scolastico.
+
+## Stato funzionale
+
+| Area | Implementato | Da completare |
+|---|---|---|
+| Portale | Cinque siti, testata comune, token AFOL, responsive | Verifiche su dispositivi reali e accessibilità |
+| Bilancio | Cinque sezioni, esperienze guidate, sei situazioni comuni, competenze regionali, dossier e prove | Validazione didattica, revisione del ruolo docente |
+| Portfolio | Attività per anno, foto e allegati, PDF, import dal diario, sincronizzazione | Import diretto nel CV, associazioni SST, evidenze osservate |
+| Diario | Tirocini e settimane, assenze/ritardi, import verso portfolio, bilancio e CV | Feedback docente, verificare esportazioni e uso sul campo |
+| CV | Tre modelli, Word/PDF nativi, personalizzazione e import da bilancio/diario | Competenze regionali e portfolio, foto e correzioni in anteprima sincronizzate, test Microsoft Word |
+| Orientamento | Entrata (open day) e uscita (filiera), correzioni normative documentate | Revisione didattica e aggiornamento annuale della filiera |
+| Catalogo | Tecnico-professionali, base, trasversali, articolazioni, fonti regionali | Frasi semplici e corrispondenze da validare; curvatura Informatica dal PFP |
+| SST | Motore puro separato dai contenuti; quattro mappe, 68 situazioni | Validazione su testi reali, ampliamento e integrazione UI |
+| Backend | Node/SQLite, QR/codice, sessioni, sincronizzazione, conflitti, revisioni, foto/file e cestino | Offline completo, sicurezza finale e installazione |
+| Docenti | Classi, cartellini, account, avanzamento, CSV, attività e vista competenze | Lettura/correzione completa, feedback, filtri, validazione evidenze, coda SST |
+| Produzione | Script di installazione, servizio, backup predisposti | Dominio dedicato, DPO, backup esterno, aggiornamento/rollback, collaudo e installazione |
+
+Le importazioni sono su richiesta e in sola lettura. Il portale statico su GitHub Pages funziona sul dispositivo; le funzioni server sono implementate nel codice, non installate sul server scolastico. Il vecchio Foglio Google è un esperimento legacy, disattivato nel pacchetto server; non è il sistema di produzione. La foto del CV e le correzioni manuali del foglio non sono ancora integralmente sincronizzate. Associazione automatica, autovalutazione e certificazione sono atti distinti.
+
+## Roadmap proposta
+
+- [ ] Consolidare i documenti correnti e verificare la PR #22 (scorrimento lingue) rispetto a main.
+- [ ] SST: raccogliere 50–100 frasi autentiche anonime per indirizzo, verificare grado/soglia sulle schede originali, lessico e aggiunte CFP con i docenti; estendere le mappe alle altre competenze e al IV livello. Solo dopo integrare proposte nel portfolio e coda dei dubbi nel pannello.
+- [ ] Catalogo: rivedere le frasi semplici e i riferimenti delle sei situazioni; compilare CURVATURE.informatica esclusivamente dal PFP.
+- [ ] Area docenti: definire permessi per lettura, commenti, modifiche, annullamento e registro; completare modalità docente, filtri, feedback e stato osservato. Proposta da confermare: non sovrascrivere l'autovalutazione con il giudizio docente.
+- [ ] Esperienza studente: import portfolio e competenze regionali nel CV, sincronizzare foto CV e correzioni, service worker, accessibilità, traduzioni e dettatura (previa verifica privacy); valutare QR PC.
+- [ ] Produzione: guida deploy, VirtualHost dedicato senza PHP, secondo fattore docenti o restrizione di rete, script aggiorna.sh con test e rollback, backup fuori server con ripristino provato, aggiornamenti di sicurezza, PORTALE_ORIGINE e parere DPO. Concordare gestione e conservazione dati; installazione per ultima.
+- [ ] Sperimentare con gruppi dei tre indirizzi, telefoni iOS/Android reali, PC condivisi, rete intermittente, lettori di schermo e Word Windows/Mac; misurare qualità delle risposte e usabilità.
+
+## Verifiche e limiti
+
+La PR #31 riporta 167 test superati e screenshot a 1440, 900 e 375 px senza errori console; il pannello docenti autenticato su telefono non è stato verificato in quella PR. Il backend e la gestione QR sono stati provati in ambiente locale. Le prime prove informali con studenti non equivalgono a un pilota sistematico. Il motore SST non è ancora nell'interfaccia: le prove usano frasi sintetiche, in parte già utilizzate per calibrare le regole; non costituiscono una misura di accuratezza sul campo.
+
+Riferimenti: [piano](PIANO-PORTALE.md), [backend](RIPRESA-BACKEND.md), [SST](SST-PILOTA.md), [portfolio](PORTFOLIO.md), [filiera](FILIERA.md), [sviluppi futuri](FUTURO.md).
+
+---
+
+## Archivio storico (dal 28 ottobre 2026; non usare come stato corrente)
+
+### Stato del prototipo V1
 
 Data: 28 ottobre 2026.
 

@@ -780,6 +780,42 @@ function creaApi(db, opzioni) {
     return [200, { ok: true }];
   });
 
+  // Restituzioni separate dai documenti: nessuna modifica alle risposte, nemmeno ai livelli.
+  const leggiFeedback = db.prepare(`SELECT f.id, f.tipo, f.rev, f.attivita, f.osservata, f.testo, f.quando, d.nome AS docente
+    FROM feedback f JOIN docenti d ON d.id = f.docente_id
+    WHERE f.studente_id = ? ORDER BY f.id DESC LIMIT 200`);
+  const contaFeedback = db.prepare('SELECT COUNT(*) AS n FROM feedback WHERE studente_id = ?');
+  const scriviFeedback = db.prepare('INSERT INTO feedback (studente_id, docente_id, tipo, rev, attivita, osservata, testo, quando) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  rotta('GET', '/api/feedback', serveStudente, function (c) {
+    return [200, { ok: true, feedback: leggiFeedback.all(c.sessione.utente.id) }];
+  });
+  rotta('GET', '/api/studenti/:id/feedback', serveDocente, function (c, p) {
+    const id = intero(p.id);
+    if (!q.studente.get(id)) return [404, { ok: false, errore: 'studente' }];
+    q.registra.run(c.sessione.utente.id, id, 'feedback', 'lettura', adesso());
+    return [200, { ok: true, feedback: leggiFeedback.all(id) }];
+  });
+  rotta('POST', '/api/studenti/:id/feedback', serveDocente, function (c, p) {
+    const id = intero(p.id), v = c.corpo || {};
+    if (!q.studente.get(id)) return [404, { ok: false, errore: 'studente' }];
+    if (!Object.hasOwn(TIPI, v.tipo) || !Number.isInteger(v.rev) || v.rev < 1 ||
+        typeof v.testo !== 'string' || !v.testo.trim() || v.testo.length > 2000 ||
+        (v.attivita !== undefined && typeof v.attivita !== 'string') ||
+        (v.osservata !== undefined && typeof v.osservata !== 'boolean')) return [400, { ok: false, errore: 'formato' }];
+    const attivita = v.attivita || '';
+    if (attivita.length > 40 || (attivita && v.tipo !== 'portfolio') || (v.osservata && !attivita)) return [400, { ok: false, errore: 'attivita' }];
+    return transazione(function () {
+      const doc = leggiDocumento(id, v.tipo);
+      if (doc.rev !== v.rev) return [409, { ok: false, errore: 'conflitto' }];
+      if (attivita && !(doc.dati.attivita || []).some(function (a) { return a.id === attivita; })) return [400, { ok: false, errore: 'attivita' }];
+      if (contaFeedback.get(id).n >= 200) return [409, { ok: false, errore: 'limite' }];
+      const ora = adesso();
+      const f = scriviFeedback.run(id, c.sessione.utente.id, v.tipo, v.rev, attivita, v.osservata ? 1 : 0, v.testo.trim(), ora);
+      q.registra.run(c.sessione.utente.id, id, v.tipo, 'feedback', ora);
+      return [200, { ok: true, id: Number(f.lastInsertRowid) }];
+    });
+  });
+
   // Docenti: documenti degli studenti (lettura e correzione, sempre registrate)
   function studenteEDocumento(p) {
     const s = q.studente.get(intero(p.id));

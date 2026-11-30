@@ -757,3 +757,36 @@ test('vista dei docenti per competenza: livelli e prove di tutta la classe, senz
     assert.equal((await p.chiedi('GET', '/api/classi/999/competenze', undefined, { cookie: k.docente })).stato, 404);
   } finally { await p.chiudi(); }
 });
+
+
+test('feedback docente firmato, separato dal bilancio, accessi e conflitti', async () => {
+  const p = await avvia();
+  try {
+    const k = await preparaClasse(p);
+    const a = k.studenti[0], b = k.studenti[1];
+    const stud = await p.chiedi('POST', '/api/accesso/studente', { codice: a.codice });
+    const altro = await p.chiedi('POST', '/api/accesso/studente', { codice: b.codice });
+    const via = '/api/studenti/' + a.id + '/feedback';
+    const dc = { cookie: k.docente }, sc = { cookie: stud.cookie };
+    const dati = require('../js/bilancio.js').statoVuoto();
+    dati.sofare.capire = { livello: '', esempio: 'Una prova' };
+    const sal = await p.chiedi('PUT', '/api/documenti/bilancio', { base: 0, dati }, sc);
+    assert.equal(sal.stato, 200);
+    const prima = await p.chiedi('GET', '/api/documenti/bilancio', undefined, sc);
+    const f = { tipo: 'bilancio', rev: prima.json.rev, testo: 'Aggiungi un esempio concreto.' };
+    assert.equal((await p.chiedi('POST', via, f, sc)).stato, 403);
+    assert.equal((await p.chiedi('POST', via, { ...f, rev: 99 }, dc)).stato, 409);
+    assert.equal((await p.chiedi('POST', via, { ...f, testo: ' ' }, dc)).stato, 400);
+    assert.equal((await p.chiedi('POST', via, { ...f, osservata: true }, dc)).stato, 400);
+    assert.equal((await p.chiedi('POST', via, f, dc)).stato, 200);
+    const v = await p.chiedi('GET', '/api/feedback', undefined, sc);
+    assert.equal(v.json.feedback.length, 1);
+    assert.equal(v.json.feedback[0].docente, 'Anna Rossi');
+    assert.equal(v.json.feedback[0].testo, f.testo);
+    assert.equal((await p.chiedi('GET', '/api/feedback', undefined, { cookie: altro.cookie })).json.feedback.length, 0);
+    assert.equal((await p.chiedi('GET', via, undefined, sc)).stato, 403);
+    assert.equal((await p.chiedi('GET', via, undefined, dc)).json.feedback.length, 1);
+    assert.deepEqual((await p.chiedi('GET', '/api/documenti/bilancio', undefined, sc)).json, prima.json);
+    assert.equal(p.server.db.prepare("SELECT COUNT(*) AS n FROM letture WHERE azione = 'feedback'").get().n, 1);
+  } finally { await p.chiudi(); }
+});

@@ -97,10 +97,39 @@
     const cest = el('button', 'pulsante pulsante--secondario', 'Cestino');
     cest.type = 'button';
     cest.addEventListener('click', apriCestino);
+    const feedback = el('button', 'pulsante pulsante--secondario', 'Restituzioni dei docenti');
+    feedback.type = 'button'; feedback.onclick = apriFeedback;
+    az.appendChild(feedback);
     az.appendChild(cest);
     az.appendChild(esci);
     [occhiello, h1, sotto, az].forEach(function (n) { fascia.appendChild(n); });
     statoPercorsi();
+  }
+
+  function apriFeedback() {
+    const d = el('dialog', 'finestra finestra--larga');
+    const titolo = el('h2', '', 'Restituzioni dei docenti'); titolo.id = 'feedback-titolo';
+    d.setAttribute('aria-labelledby', titolo.id);
+    const corpo = el('div', 'scheda-docente');
+    const chiudi = el('button', 'pulsante', 'Chiudi'); chiudi.type = 'button'; chiudi.onclick = function () { d.close(); };
+    [titolo, corpo, chiudi].forEach(function (n) { d.appendChild(n); });
+    d.addEventListener('close', function () { d.remove(); });
+    document.body.appendChild(d); d.showModal();
+    corpo.textContent = 'Caricamento…';
+    ARCH.richiesta('GET', 'feedback').then(function (r) {
+      if (!d.open) return;
+      corpo.textContent = '';
+      if (r.stato !== 200) { corpo.textContent = 'Non riesco a leggere le restituzioni.'; return; }
+      const v = r.json.feedback || [];
+      if (!v.length) corpo.textContent = 'Non hai ancora restituzioni.';
+      v.forEach(function (f) {
+        const sezione = el('section', 'lettura-doc__feedback');
+        sezione.appendChild(el('h3', '', NOMI[f.tipo] || f.tipo));
+        sezione.appendChild(el('p', 'meta', f.docente + ' · ' + quando(f.quando) + (f.osservata ? ' · attività osservata' : '')));
+        sezione.appendChild(el('p', 'testo-libero', f.testo));
+        corpo.appendChild(sezione);
+      });
+    });
   }
 
   // ---------- Cestino: quello che hai cancellato negli ultimi 30 giorni ----------

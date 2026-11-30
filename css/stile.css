@@ -1082,3 +1082,10 @@ dialog p:empty { display: none; }
 .competenza summary { display: grid; gap: 2px; }
 .competenza__frase { font-weight: 700; color: var(--c-titolo); }
 .competenza__studenti { list-style: none; padding: 0; display: grid; gap: 6px; }
+
+/* Area docente: lettura dei documenti e restituzioni, con token condivisi. */
+.lettura-doc__gruppo { display: grid; gap: .75rem; min-width: 0; }
+.lettura-doc__voce { display: grid; gap: .25rem; min-width: 0; padding: .5rem 0; border-bottom: 1px solid var(--c-filetto); overflow-wrap: anywhere; }
+.lettura-doc__voce .lettura-doc__gruppo { padding-inline-start: .75rem; border-inline-start: 2px solid var(--c-filetto); }
+.lettura-doc__feedback { padding: 1rem 0; border-top: 2px solid var(--c-rosso); display: grid; gap: .5rem; overflow-wrap: anywhere; }
+.lettura-doc__feedback textarea { width: 100%; }

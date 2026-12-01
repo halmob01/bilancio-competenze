@@ -11,6 +11,8 @@ Al CFP tutti i corsi sono quadriennali nel percorso ordinario 3+1. Alla sperimen
 
 La partecipazione non si deduce da indirizzo e anno, perché le classi coinvolte avanzano ogni anno: è un attributo della classe. Nel catalogo la scelta la fa `C.trasversaliPer(anno, { filiera })`.
 
+Lo stesso vale per la curvatura del profilo verso l'ITS (DGR 2954/2024, Allegato B, punto 5): `C.gruppiPer` la mostra solo con `{ filiera: true }`. Prima valeva per tutti gli studenti di Informatica, in tutti e quattro gli anni.
+
 ## Le fonti
 
 Nessuna di queste è un atto pubblicato. Al 1° dicembre 2026 le pagine regionali sulla filiera e sul Repertorio non riportano SST, SEA o modelli per le trasversali; l'ultimo aggiornamento del Repertorio resta la DGR 4615/2025.
@@ -53,7 +55,6 @@ Vanno usate in un indice separato da quello delle mappe tecniche: una stessa att
 
 ## Prossimi passi
 
-1. **Classe in sperimentazione.** Un campo `filiera` nella tabella `classi` del server, impostato dal pannello docenti, e passato al portale dello studente. Solo dopo i costrutti compaiono nell'interfaccia.
-2. **Curvatura di Informatica.** `CURVATURE.informatica.anni` vale oggi per tutti e quattro gli anni: va legata anche lei alle classi in sperimentazione.
-3. **Altre mappe**, man mano che la Regione completa le casistiche: team work IV e cittadinanza (manca l'aggancio degli indicatori), poi comunicazione e task performance; imparare a imparare per ultimo.
-4. **SEA.** Nessun documento regionale disponibile. Nel frattempo l'osservazione del docente può registrare la forma di accertamento secondo il Quadro 4 della Scheda di correlazione (Decreto 17944/2024).
+1. **Classe in sperimentazione.** Un campo `filiera` nella tabella `classi` del server, impostato dal pannello docenti, e passato al portale dello studente. Solo dopo i costrutti e la curvatura compaiono nell'interfaccia.
+2. **Altre mappe**, man mano che la Regione completa le casistiche: team work IV e cittadinanza (manca l'aggancio degli indicatori), poi comunicazione e task performance; imparare a imparare per ultimo.
+3. **SEA.** Nessun documento regionale disponibile. Nel frattempo l'osservazione del docente può registrare la forma di accertamento secondo il Quadro 4 della Scheda di correlazione (Decreto 17944/2024).

@@ -277,6 +277,8 @@
   // tecnico-professionali e culturali declinate dall'istituzione formativa. Il testo NON è normato dalla Regione: va preso dal PFP
   // del CFP (Scheda per la rilevazione delle soluzioni formative, Decreto 17944/2024). Finché non c'è, l'elenco resta vuoto e il
   // catalogo mostra solo la figura nazionale. Forma: { <indirizzo>: { anni: ['anno1', …], profilo: '…', fonte: '…', competenze: [ {id, semplice, ufficiale} ] } }.
+  // Vale solo per le classi che partecipano alla sperimentazione delle filiere (al CFP, nel 2026/27, la I e la II di Informatica):
+  // gruppiPer la mostra solo con opz.filiera. «anni» sono gli anni del percorso di filiera in cui la curvatura è prevista.
   const CURVATURE = {
     informatica: { anni: ['anno1', 'anno2', 'anno3', 'anno4'], profilo: '', fonte: 'PFP del CFP (da inserire)', competenze: [] }
   };
@@ -294,6 +296,7 @@
   // Al IV anno prima le competenze del diploma, poi quelle del III anno (che si continuano a usare).
   // opz.articolazioni = { qualifica: <id gruppo>, diploma: <id gruppo> }: se c'è, degli indirizzi si mostra solo quello scelto.
   // opz.soloTecniche: solo le competenze tecnico-professionali (senza base, trasversali e curvatura).
+  // opz.filiera: la classe partecipa alla sperimentazione delle filiere; solo allora compare la curvatura del profilo.
   // Ogni gruppo ha «area» (tecnica, curvatura, base, trasversale) e «fonte»; «chiuso» = da mostrare chiuso.
   function gruppiPer(indirizzo, anno, opz) {
     const f = FIGURE[indirizzo];
@@ -320,7 +323,7 @@
     }
     if (o.soloTecniche) return out;
     const cv = CURVATURE[indirizzo];
-    if (cv && cv.competenze.length && cv.anni.indexOf(anno) !== -1) {
+    if (o.filiera && cv && cv.competenze.length && cv.anni.indexOf(anno) !== -1) {
       out.push({ id: 'curvatura', titolo: 'Nel tuo percorso di quattro anni', competenze: cv.competenze, area: 'curvatura', fonte: cv.fonte, chiuso: false });
     }
     const base = anno === 'anno4' ? BASE.diploma : BASE.qualifica;

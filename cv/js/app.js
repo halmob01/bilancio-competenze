@@ -100,6 +100,10 @@
         const vecchio = C.daBilancioVecchio(JSON.parse(M.getItem(C.CHIAVE_BILANCIO) || 'null'));
         if (vecchio) { stato = vecchio; ripresoDalBilancio = true; }
       }
+      // Nome e indirizzo di studio già detti al server o in un altro sito non si chiedono di nuovo.
+      const comune = ARCH.profiloComune ? ARCH.profiloComune() : {};
+      if (!pieno(stato.profilo.nome) && comune.nome) stato.profilo.nome = comune.nome;
+      if (!stato.profilo.indirizzo && comune.indirizzo) stato.profilo.indirizzo = comune.indirizzo;
       const pos = JSON.parse(M.getItem(CHIAVE_POSIZIONE) || 'null');
       if (pos && PASSI[pos.k]) ripresa = { k: pos.k };
     } catch (e) {
@@ -289,7 +293,6 @@
   function navigazione() {
     return h('nav', { class: 'navigazione', 'aria-label': 'Navigazione tra i passi' },
       h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { passo(-1); } }, 'Indietro'),
-      h('span', { class: 'meta', text: 'Passo ' + (vista.k + 1) + ' di ' + PASSI.length }),
       vista.k < PASSI.length - 1
         ? h('button', { type: 'button', class: 'pulsante navigazione__avanti', onclick: function () { passo(1); } }, 'Avanti')
         : null);
@@ -344,19 +347,21 @@
     inp.click();
   }
 
-  // Il riquadro del primo passo: che cosa c'è nel bilancio e come prenderlo.
+  // Il riquadro del primo passo. Nome e indirizzo di studio del bilancio si prendono da soli all'apertura;
+  // il riquadro compare solo se nel bilancio c'è qualcosa di diverso, o se non c'è niente e il nome è ancora vuoto.
   function riquadroBilancio() {
     const b = bilancio();
-    const carica = h('button', { type: 'button', class: 'pulsante pulsante--secondario pulsante--piccolo', onclick: scegliFileBilancio }, 'Carica la copia di un bilancio');
     if (!b) {
+      if (pieno(stato.profilo.nome)) return null;
       return h('details', { class: 'esempio' },
-        h('summary', { text: 'Hai compilato il bilancio di competenze?' }),
+        h('summary', { text: 'Hai già fatto il bilancio di competenze su un altro computer?' }),
         h('div', { class: 'esempio__corpo' },
-          h('p', { text: 'Se il bilancio è su questo dispositivo, compare qui. Altrimenti carica la sua copia.' }),
-          h('p', null, carica)));
+          h('p', { text: 'Carica il file del bilancio che hai salvato: prendo nome e indirizzo di studio.' }),
+          h('p', null, h('button', { type: 'button', class: 'pulsante pulsante--secondario pulsante--piccolo', onclick: scegliFileBilancio }, 'Carica il file del bilancio'))));
     }
     const nomeNuovo = b.nome && b.nome !== (stato.profilo.nome || '').trim();
     const indirizzoNuovo = b.indirizzo && b.indirizzo !== stato.profilo.indirizzo;
+    if (!nomeNuovo && !indirizzoNuovo) return null;
     const prendi = function () {
       if (b.nome) stato.profilo.nome = b.nome;
       if (b.indirizzo) stato.profilo.indirizzo = b.indirizzo;
@@ -364,17 +369,16 @@
       ridisegna('f-cv-nome');
     };
     return aiuto(
-      h('p', { class: 'meta', text: 'Dal tuo bilancio di competenze' }),
-      h('p', { text: 'Ho trovato il tuo bilancio' + (b.nome ? ' («' + b.nome + '»)' : '') + '. Puoi prendere nome e indirizzo.' }),
+      h('p', { text: 'Nel tuo bilancio di competenze ' + (nomeNuovo ? 'il nome è «' + b.nome + '»' : 'l\'indirizzo di studio è diverso') + '.' }),
       h('p', null,
-        h('button', { type: 'button', class: 'pulsante pulsante--secondario pulsante--piccolo', disabled: !(nomeNuovo || indirizzoNuovo), onclick: function () {
+        h('button', { type: 'button', class: 'pulsante pulsante--secondario pulsante--piccolo', onclick: function () {
           if (pieno(stato.profilo.nome) && nomeNuovo) chiedi('Sostituire il nome già scritto con quello del bilancio?', 'Sostituisci', prendi);
           else prendi();
-        } }, nomeNuovo || indirizzoNuovo ? 'Prendi nome e indirizzo dal bilancio' : 'Nome e indirizzo già presi')),
+        } }, 'Usa i dati del bilancio')),
       bilancioCaricato
         ? h('p', null, h('span', { class: 'meta', text: 'Bilancio caricato da file. ' }),
           h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: function () { bilancioCaricato = null; ridisegna(); } }, 'Dimentica il file'))
-        : h('p', null, h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: scegliFileBilancio }, 'Carica la copia di un altro bilancio')));
+        : null);
   }
 
   // ---------- Diario di bordo del tirocinio ----------
@@ -490,7 +494,7 @@
         valore: stato.profilo.indirizzo,
         aggiorna: function (id) { stato.profilo.indirizzo = id; modificato(); }
       }),
-      campo({ id: 'f-cv-citta', etichetta: 'Indirizzo e città', max: 80, autocomplete: 'street-address', suggerimento: 'Per esempio: via Roma 1, Rozzano (MI).', valore: c.citta, aggiorna: function (v) { c.citta = v; } }),
+      campo({ id: 'f-cv-citta', etichetta: 'Dove abiti', max: 80, autocomplete: 'street-address', suggerimento: 'Via e città, per esempio: via Roma 1, Rozzano (MI).', valore: c.citta, aggiorna: function (v) { c.citta = v; } }),
       campo({ id: 'f-cv-telefono', etichetta: 'Telefono', tipo: 'tel', max: 40, autocomplete: 'tel', valore: c.telefono, aggiorna: function (v) { c.telefono = v; } }),
       campo({ id: 'f-cv-email', etichetta: 'Email', tipo: 'email', max: 120, autocomplete: 'email', suggerimento: 'Un indirizzo semplice, per esempio nome.cognome@…', valore: c.email, aggiorna: function (v) { c.email = v; } }),
       campo({ id: 'f-cv-nascita', etichetta: 'Data di nascita', max: 40, suggerimento: 'Come vuoi che compaia, per esempio 14/03/2009.', valore: c.nascita, aggiorna: function (v) { c.nascita = v; } }),

@@ -399,9 +399,30 @@
     });
   }
 
+  // Indirizzo, anno, nome e classe dello studente come li conoscono già il server o gli altri siti,
+  // per non chiederli due volte. Vince il primo valore trovato: server, bilancio, attività, curriculum.
+  const INDIRIZZI_NOTI = ['elettrico', 'informatica', 'estetica'];
+  function profiloComune() {
+    const out = { indirizzo: '', anno: '', nome: '', classe: '' };
+    const metti = function (p) {
+      if (!p || typeof p !== 'object') return;
+      if (!out.indirizzo && INDIRIZZI_NOTI.indexOf(p.indirizzo) !== -1) out.indirizzo = p.indirizzo;
+      const anno = typeof p.anno === 'number' ? 'anno' + p.anno : p.anno;
+      if (!out.anno && /^anno[1-4]$/.test(typeof anno === 'string' ? anno : '')) out.anno = anno;
+      if (!out.nome && typeof p.nome === 'string' && p.nome.trim()) out.nome = (p.nome.trim() + (typeof p.cognome === 'string' && p.cognome.trim() ? ' ' + p.cognome.trim() : '')).slice(0, 80);
+      if (!out.classe && typeof p.classe === 'string' && p.classe.trim()) out.classe = p.classe.trim().slice(0, 40);
+    };
+    if (sessione) metti(sessione.profilo);
+    ['bilancio-competenze-v1', 'portfolio-attivita-v1', 'cv-v1'].forEach(function (k) {
+      try { const g = memoria.getItem(k); if (g) metti(JSON.parse(g).profilo); } catch (e) { /* copia illeggibile: si ignora */ }
+    });
+    return out;
+  }
+
   window.BC_ARCHIVIO = {
     attivo: !!API,
     memoria: memoria,
+    profiloComune: profiloComune,
     sessione: function () { return sessione; },
     suffisso: suffisso,
     quandoCambia: quandoCambia,

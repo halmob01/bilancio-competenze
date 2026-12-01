@@ -13,11 +13,11 @@
   // Scala di autonomia: solo opzioni testuali esplicite (design.md §6.5, §9).
   // «Non l'ho mai affrontato» è distinto da «Non lo so ancora fare».
   const AUTONOMIA = [
-    { id: 'mai', testo: 'Non l\'ho mai affrontato', breve: 'mai affrontato', dichiara: false },
+    { id: 'mai', testo: 'Non mi è mai capitato', breve: 'mai affrontato', dichiara: false },
     { id: 'non_ancora', testo: 'Non lo so ancora fare', breve: 'non ancora', dichiara: false },
-    { id: 'con_aiuto', testo: 'Lo faccio se qualcuno mi aiuta', breve: 'con aiuto', dichiara: true },
-    { id: 'autonomo_noto', testo: 'Lo faccio da solo se la situazione è già nota', breve: 'in autonomia, in situazioni note', dichiara: true },
-    { id: 'autonomo_nuovo', testo: 'Lo faccio da solo anche se la situazione è nuova', breve: 'in autonomia, anche in situazioni nuove', dichiara: true }
+    { id: 'con_aiuto', testo: 'Lo faccio con un aiuto', breve: 'con aiuto', dichiara: true },
+    { id: 'autonomo_noto', testo: 'Lo faccio da solo, se è una cosa che conosco', breve: 'in autonomia, in situazioni note', dichiara: true },
+    { id: 'autonomo_nuovo', testo: 'Lo faccio da solo, anche se è una cosa nuova', breve: 'in autonomia, anche in situazioni nuove', dichiara: true }
   ];
 
   const QUANDO = [
@@ -173,7 +173,7 @@
     },
     {
       id: 'sofare',
-      titolo: 'Che cosa so fare',
+      titolo: 'Che cosa sai fare',
       // Due tempi: prima il livello per ognuna delle sei situazioni, poi l'esempio per quelle che si dichiarano di saper fare.
       // Gli id delle situazioni restano quelli di sempre (li legge lo script del docente).
       schermate: [
@@ -190,7 +190,7 @@
     },
     {
       id: 'bilancio',
-      titolo: 'Bilancio',
+      titolo: 'Il tuo bilancio',
       schermate: [{ id: 'dossier', titolo: 'Il tuo bilancio' }]
     }
   ];

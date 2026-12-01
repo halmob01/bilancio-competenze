@@ -34,6 +34,8 @@
   let timerSalva = null;
   let entrata = false;
   let inLavorazione = 0; // foto in preparazione
+  let annoDaCambiare = false; // nel passo 3 l'anno già noto si mostra in una riga; «Cambia» apre le scelte
+  let appenaSalvata = false; // dopo «Salva l'attività» la scheda lo conferma una volta
   const urlFoto = {}; // id -> { mini, grande } URL degli oggetti, per non rileggere IndexedDB a ogni disegno
 
   const $ = function (id) { return document.getElementById(id); };
@@ -93,6 +95,10 @@
       const grezzo = M.getItem(A.CHIAVE);
       if (grezzo) stato = A.normalizza(JSON.parse(grezzo));
     } catch (e) { archivioDisponibile = false; }
+    // Indirizzo e anno già detti al server o in un altro sito non si chiedono di nuovo.
+    const comune = ARCH.profiloComune ? ARCH.profiloComune() : {};
+    if (!stato.profilo.indirizzo && comune.indirizzo) stato.profilo.indirizzo = comune.indirizzo;
+    if (!stato.profilo.anno && comune.anno) stato.profilo.anno = comune.anno;
   }
   function scriviArchivio() {
     timerSalva = null;
@@ -235,7 +241,7 @@
       : h('input', { type: o.tipo || 'text', id: o.id, maxlength: o.max || 200, autocomplete: 'off', list: o.lista || null,
         'aria-describedby': sugg ? o.id + '-sugg' : null, value: o.valore || '',
         oninput: function (e) { o.aggiorna(e.target.value); modificato(); } });
-    return h('div', { class: 'campo' }, h('label', { for: o.id, text: o.etichetta }), sugg, controllo, o.dopo || null);
+    return h('div', { class: 'campo' }, h('label', { for: o.id, text: o.etichetta, class: o.nascosta ? 'visivamente-nascosto' : null }), sugg, controllo, o.dopo || null);
   }
   function gruppoScelte(o) {
     return h('fieldset', { class: 'campo' },
@@ -299,8 +305,7 @@
       h('section', { class: 'home__sotto', 'aria-labelledby': 'titolo-galleria' },
         h('h2', { id: 'titolo-galleria', class: 'meta occhiello', text: n ? (n === 1 ? 'Un\'attività' : n + ' attività') : 'Ancora nessuna attività' }),
         n ? galleria() : h('div', { class: 'galleria-vuota' },
-          h('p', { text: 'Qui compariranno le tue attività, dalla più recente.' }),
-          avvisoFoto())));
+          h('p', { text: 'Qui compariranno le tue attività, dalla più recente.' }))));
   }
 
   // L'anno mostrato nella home: la scelta fatta, altrimenti l'anno del profilo se ha attività, altrimenti tutti.
@@ -510,7 +515,7 @@
       h('p', { class: 'nota', text: 'Puoi dettare con il microfono della tastiera.' })
     ];
     const risposta = [
-      campo({ id: 'f-fatto', etichetta: 'Che cosa hai fatto?', area: true, classe: 'lungo', valore: a.fatto, max: 4000,
+      campo({ id: 'f-fatto', etichetta: 'Che cosa hai fatto?', nascosta: true, area: true, classe: 'lungo', valore: a.fatto, max: 4000,
         aggiorna: function (v) { if (a.fatto !== v) { a.sst = []; a.sstRifiutata = false; } a.fatto = v; clearTimeout(controlla.t); controlla.t = setTimeout(controlla, 600); }, dopo: avviso })
     ];
     setTimeout(controlla, 0);
@@ -531,13 +536,22 @@
         aggiorna: function (v) { a.dove = v; } }) : null,
       aziende.length ? h('datalist', { id: 'aziende-diario' }, aziende.map(function (x) { return h('option', { value: x }); })) : null,
       campo({ id: 'f-data', etichetta: 'Quando?', tipo: 'date', valore: a.data, max: 10, aggiorna: function (v) { a.data = v; } }),
-      gruppoScelte({ legenda: 'In che anno di corso?', nome: 'f-anno-corso', opzioni: A.ANNI, valore: a.anno, riga: true,
-        aggiorna: function (id) { a.anno = id; a.sst = []; a.sstRifiutata = false; modificato(); ridisegna('f-anno-corso-' + id); } })
+      a.anno && !annoDaCambiare
+        ? h('p', { class: 'campo' }, 'Anno di corso: ', h('strong', { text: A.etichettaAnno(a.anno) }), ' · ',
+          h('button', { type: 'button', class: 'pulsante pulsante--testo', id: 'f-anno-cambia', onclick: function () { annoDaCambiare = true; ridisegna('f-anno-corso-' + a.anno); } }, 'Cambia'))
+        : gruppoScelte({ legenda: 'In che anno di corso?', nome: 'f-anno-corso', opzioni: A.ANNI, valore: a.anno, riga: true,
+          aggiorna: function (id) {
+            a.anno = id; a.sst = []; a.sstRifiutata = false;
+            if (!stato.profilo.anno) stato.profilo.anno = id;
+            annoDaCambiare = false; modificato(); ridisegna('f-anno-cambia');
+          } })
     ];
-    return [testa('03 / 04', 'Dove e quando'), corpo([h('p', { text: 'Dove eri e quando.' })], risposta)];
+    return [testa('03 / 04', 'Dove e quando'), corpo(null, risposta)];
   }
 
   // ---------- Passo 4: che cosa sai fare ----------
+  // Il motore propone le situazioni di lavoro più vicine al testo. Lo studente spunta solo quelle vere:
+  // spuntarne una segna anche la competenza a cui appartiene, che lo studente può sempre togliere.
   function propostaSST(a, p) {
     const S = window.BC_SST;
     if (!S || !p.indirizzo || !a.fatto.trim()) return null;
@@ -545,43 +559,44 @@
     const scelte = S.scelte(a, p.indirizzo);
     const lista = [...new Map(esito.situazioni.concat(esito.candidati).map(x => [x.id, x])).values()];
     if (!lista.length && !a.sstRifiutata) return null;
-    return h('section', { class: 'avviso' },
-      h('h3', { text: 'È questo che hai fatto?' }),
-      h('p', { class: 'meta', text: 'Suggerimenti sperimentali. Conferma solo quello che hai fatto davvero. Puoi saltare.' }),
-      a.sstRifiutata ? h('p', { text: 'Non hai trovato il tuo lavoro tra i suggerimenti.' }) : lista.map(function (x) {
-        const scelto = scelte.includes(x.id);
-        return h('button', { type: 'button', class: 'pulsante pulsante--secondario', 'aria-pressed': scelto ? 'true' : 'false', onclick: function () {
-          a.sst = scelte.filter(id => id !== x.id);
-          if (!scelto && a.sst.length < 3) a.sst.push(x.id);
-          a.sstRifiutata = false; modificato(); ridisegna();
-        } }, (scelto ? 'Confermato: ' : 'Conferma: ') + x.studente);
-      }),
+    const perId = {};
+    lista.forEach(function (x) { perId[x.id] = x; });
+    return h('section', { class: 'avviso proposta-sst' },
+      a.sstRifiutata
+        ? h('p', { text: 'Va bene: scegli tu qui sotto che cosa sai fare.' })
+        : gruppoScelte({ legenda: 'È questo che hai fatto?', suggerimento: 'Spunta solo quello che hai fatto davvero.', nome: 'f-sst', multipla: true, max: 3,
+          opzioni: lista.map(function (x) { return { id: x.id, testo: x.studente }; }), valore: scelte,
+          aggiorna: function (id, attiva) {
+            a.sst = scelte.filter(function (x) { return x !== id; });
+            if (attiva && a.sst.length < 3) a.sst.push(id);
+            const comp = perId[id] && perId[id].competenza;
+            if (comp && C.trova(comp)) {
+              if (attiva && a.competenze.indexOf(comp) === -1 && a.competenze.length < A.MAX_COMPETENZE) a.competenze.push(comp);
+              // Togliendo l'ultima situazione di quella competenza, si toglie anche la spunta messa insieme.
+              if (!attiva && !a.sst.some(function (x) { return perId[x] && perId[x].competenza === comp; })) a.competenze = a.competenze.filter(function (x) { return x !== comp; });
+            }
+            a.sstRifiutata = false; modificato(); ridisegna('f-sst-' + id);
+          } }),
       h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: function () {
-        a.sst = []; a.sstRifiutata = !a.sstRifiutata; modificato(); ridisegna();
-      } }, a.sstRifiutata ? 'Rivedi suggerimenti' : 'Non lo trovo'),
-      scelte.length ? h('p', { class: 'meta', text: 'Le competenze qui sotto restano una tua scelta.' }) : null);
+        if (!a.sstRifiutata) a.sst = [];
+        a.sstRifiutata = !a.sstRifiutata; modificato(); ridisegna();
+      } }, a.sstRifiutata ? 'Rivedi le proposte' : 'Non è niente di questo'));
   }
 
   function passoCompetenze(a) {
     const p = stato.profilo;
-    const bilancio = leggiAltro(CHIAVE_BILANCIO);
-    const dalBilancio = bilancio && bilancio.profilo && (A.INDIRIZZI.some(function (x) { return x.id === bilancio.profilo.indirizzo; }))
-      ? { indirizzo: bilancio.profilo.indirizzo, anno: A.ANNI.some(function (x) { return x.id === bilancio.profilo.anno; }) ? bilancio.profilo.anno : '' } : null;
+    // L'anno del profilo, se manca, è quello dell'attività: non si chiede di nuovo.
+    if (!p.anno && a.anno) p.anno = a.anno;
     const profiloCompleto = p.indirizzo && p.anno;
     const intro = [
-      h('p', { text: 'Che cosa sai fare? Scegline da una a tre.' }),
-      h('p', { class: 'nota', text: 'Puoi anche saltare questo passo.' })
+      h('p', { text: 'Scegline da una a tre. Puoi anche saltare questo passo.' })
     ];
     const profilo = h('div', { class: 'profilo-breve' },
       profiloCompleto ? h('p', { class: 'meta' }, 'Competenze di: ', h('strong', { text: C.figuraPer(p.indirizzo, p.anno) }), ' · ',
         h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: function () { p.anno = ''; p.indirizzo = ''; modificato(); ridisegna(); } }, 'Cambia')) : [
-        h('p', { text: 'Indirizzo e anno? Te lo chiedo una volta sola.' }),
-        dalBilancio && !p.indirizzo ? h('button', { type: 'button', class: 'pulsante pulsante--secondario pulsante--piccolo', onclick: function () {
-          p.indirizzo = dalBilancio.indirizzo; if (dalBilancio.anno) p.anno = dalBilancio.anno; modificato(); ridisegna();
-        } }, 'Prendi dal bilancio di competenze') : null,
-        gruppoScelte({ legenda: 'Quale indirizzo frequenti?', nome: 'f-indirizzo', opzioni: A.INDIRIZZI, valore: p.indirizzo, riga: true,
+        p.indirizzo ? null : gruppoScelte({ legenda: 'Quale indirizzo frequenti?', suggerimento: 'Te lo chiedo una volta sola.', nome: 'f-indirizzo', opzioni: A.INDIRIZZI, valore: p.indirizzo, riga: true,
           aggiorna: function (id) { p.indirizzo = id; modificato(); ridisegna('f-indirizzo-' + id); } }),
-        gruppoScelte({ legenda: 'Che anno frequenti?', nome: 'f-anno', opzioni: A.ANNI, valore: p.anno, riga: true,
+        p.anno ? null : gruppoScelte({ legenda: 'Che anno frequenti?', nome: 'f-anno', opzioni: A.ANNI, valore: p.anno, riga: true,
           aggiorna: function (id) { p.anno = id; modificato(); ridisegna('f-anno-' + id); } })
       ]);
     const gruppi = profiloCompleto ? C.gruppiPer(p.indirizzo, p.anno) : [];
@@ -609,7 +624,7 @@
     const risposta = [
       profilo,
       propostaSST(a, p),
-      profiloCompleto ? h('p', { class: 'meta', role: 'status', text: a.competenze.length ? 'Scelte: ' + a.competenze.length + ' di ' + A.MAX_COMPETENZE : 'Nessuna voce scelta' }) : null,
+      profiloCompleto && a.competenze.length ? h('p', { class: 'meta', role: 'status', text: 'Scelte: ' + a.competenze.length + ' di ' + A.MAX_COMPETENZE }) : null,
       altre.length ? gruppoScelte({ legenda: 'Già scelte prima', nome: 'f-comp-altre', multipla: true, opzioni: altre.map(function (c) { return { id: c.id, testo: c.semplice }; }), valore: a.competenze,
         aggiorna: function (id) { a.competenze = a.competenze.filter(function (x) { return x !== id; }); modificato(); ridisegna(); } }) : null,
       scelte,
@@ -625,14 +640,15 @@
   function navigazionePassi() {
     const k = vista.k;
     return h('nav', { class: 'navigazione', 'aria-label': 'Navigazione tra i passi' },
-      h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { k === 0 ? vai(null) : vai({ modo: 'passo', id: vista.id, k: k - 1 }); } }, k === 0 ? 'Torna alle attività' : 'Indietro'),
-      h('span', { class: 'meta', text: 'Passo ' + (k + 1) + ' di ' + PASSI.length }),
+      h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { k === 0 ? vai(null) : vai({ modo: 'passo', id: vista.id, k: k - 1 }); } }, 'Indietro'),
       k < PASSI.length - 1
         ? h('button', { type: 'button', class: 'pulsante navigazione__avanti', onclick: function () { vai({ modo: 'passo', id: vista.id, k: k + 1 }); } }, 'Avanti')
         : h('button', { type: 'button', class: 'pulsante navigazione__avanti navigazione__avanti--fine', onclick: function () {
           const id = vista.id;
           clearTimeout(timerSalva); scriviArchivio();
+          appenaSalvata = true;
           vai({ modo: 'vedi', id: id });
+          appenaSalvata = false;
           $('salvato').textContent = 'Attività salvata';
         } }, 'Salva l\'attività'));
   }
@@ -640,27 +656,39 @@
   // ---------- Scheda di un'attività ----------
   function schedaAttivita(a) {
     const comp = a.competenze.map(C.trova).filter(Boolean);
-    const manca = A.mancanti(a);
+    const senzaFoto = !a.foto.length && !a.file.length;
+    const manca = A.mancanti(a).filter(function (x) { return x !== 'una foto o un file'; });
+    const titolo = A.titolo(a);
+    // Le situazioni di lavoro confermate dallo studente nel passo 4.
+    const S = window.BC_SST;
+    const ind = stato.profilo.indirizzo;
+    const lavori = S && ind ? S.scelte(a, ind).map(function (id) { const x = S.elenco(ind).find(function (y) { return y.id === id; }); return x ? x.studente : ''; }).filter(Boolean) : [];
     return h('div', { class: 'schermata' + (entrata ? ' schermata--entra' : '') },
       h('button', { type: 'button', class: 'pulsante pulsante--testo ed__torna-sempre', onclick: function () { vai(null); } }, '← Tutte le attività'),
+      appenaSalvata ? h('p', { class: 'avviso avviso--ok', role: 'status', text: 'Attività salvata.' }) : null,
       h('div', { class: 'schermata__testa' },
         h('span', { class: 'meta' }, h('span', { class: 'segno', 'aria-hidden': 'true' }),
-          [A.etichettaAnno(a.anno), A.luogo(a.luogo) ? A.luogo(a.luogo).breve : 'Attività', a.dove.trim()].filter(Boolean).join(' · ')),
-        h('h2', { id: 'titolo-schermata', text: a.data ? A.formatoData(a.data) : 'Attività senza data' })),
+          [a.data ? A.formatoData(a.data) : '', A.luogo(a.luogo) ? A.luogo(a.luogo).breve : '', a.dove.trim(), A.etichettaAnno(a.anno)].filter(Boolean).join(' · ') || 'Attività'),
+        h('h2', { id: 'titolo-schermata', text: titolo })),
       h('div', { class: 'scheda-attivita' },
         a.foto.length ? h('ul', { class: 'foto-grandi' + (a.foto.length === 1 ? ' foto-grandi--una' : '') }, a.foto.map(function (id, i) {
           return h('li', null, immagine(id, 'Foto ' + (i + 1) + ' dell\'attività', true));
-        })) : (a.file.length ? null : h('p', { class: 'avviso', text: 'Questa attività non ha ancora una foto o un file.' })),
+        })) : null,
+        senzaFoto ? h('div', { class: 'avviso' },
+          h('p', { text: 'Manca ancora una foto o un file.' }),
+          h('button', { type: 'button', class: 'pulsante pulsante--secondario pulsante--piccolo', onclick: function () { vai({ modo: 'passo', id: a.id, k: 0 }); } }, 'Aggiungi una foto')) : null,
         h('div', { class: 'scheda-attivita__testo' },
           a.file.length ? h('section', null, h('h3', { class: 'meta occhiello', text: a.file.length === 1 ? 'File' : 'File (' + a.file.length + ')' }), elencoFile(a, false)) : null,
-          pieno(a.fatto) ? h('blockquote', { class: 'citazione', text: a.fatto }) : h('p', { class: 'vuoto', text: 'Non hai ancora scritto che cosa hai fatto.' }),
+          pieno(a.fatto) ? (a.fatto.trim() !== titolo ? h('blockquote', { class: 'citazione', text: a.fatto }) : null) : null,
+          lavori.length ? h('section', null, h('h3', { class: 'meta occhiello', text: 'Il lavoro' }),
+            h('ul', { class: 'competenze' }, lavori.map(function (t) { return h('li', { text: t }); }))) : null,
           comp.length ? h('section', null, h('h3', { class: 'meta occhiello', text: 'Che cosa so fare' }),
             h('ul', { class: 'competenze' }, comp.map(function (c) { return h('li', { text: c.semplice }); }))) : null,
           pieno(a.difficolta) ? h('section', null, h('h3', { class: 'meta occhiello', text: 'Che cosa è stato difficile' }), h('p', { class: 'testo-libero', text: a.difficolta })) : null,
           pieno(a.aiuto) ? h('section', null, h('h3', { class: 'meta occhiello', text: 'Chi o che cosa mi ha aiutato' }), h('p', { class: 'testo-libero', text: a.aiuto })) : null,
           manca.length ? h('p', { class: 'nota', text: 'Manca ' + manca.join(', ') + '.' }) : null,
           h('div', { class: 'home__azioni' },
-            h('button', { type: 'button', class: 'pulsante', id: 'modifica', onclick: function () { vai({ modo: 'passo', id: a.id, k: manca.indexOf('una foto o un file') !== -1 ? 0 : 1 }); } }, 'Modifica'),
+            h('button', { type: 'button', class: 'pulsante', id: 'modifica', onclick: function () { vai({ modo: 'passo', id: a.id, k: 1 }); } }, 'Modifica'),
             h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { eliminaAttivita(a); } }, 'Elimina')))));
   }
 

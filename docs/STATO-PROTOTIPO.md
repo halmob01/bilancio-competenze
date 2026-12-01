@@ -34,6 +34,16 @@ Le importazioni sono su richiesta e in sola lettura. Il portale statico su GitHu
 
 Lettura dei cinque documenti dal pannello, storico in sola lettura, restituzioni firmate separate dalle risposte e osservazione di singole attività. I filtri della vista competenze consentono di trovare livelli, dichiarazioni senza prova e risposte mancanti. Gli studenti vedono le restituzioni dalla home autenticata. Migrazione 8. Il CV mostra solo le sezioni professionali/formative; il contratto API storico non cambia. Nessuna modifica diretta dell'autovalutazione dall'interfaccia. Restano da definire permessi per correzioni dirette, ritiro delle restituzioni e validazione delle competenze. Nessuna certificazione automatica.
 
+## Revisione per gli studenti — 1/12
+
+Dopo una prova a 375 px da studente:
+- **Profilo condiviso.** Indirizzo, anno, nome e classe si chiedono una volta: ogni sito li prende dal server (se si è entrati) o dagli altri siti (`BC_ARCHIVIO.profiloComune`). Nel portfolio l'anno dell'attività compare in una riga con «Cambia» e non è più chiesto anche nel passo 4.
+- **SST.** Spuntare una proposta segna anche la competenza (vedi [SST](SST-PILOTA.md)).
+- **Bilancio.** «parte 2 di 3» nell'intestazione della sezione; la scheda aperta si porta in vista sul telefono; difficoltà e aiuto in «Altri dettagli»; scala di autonomia con frasi più corte (stessi id); sezioni «Che cosa sai fare» e «Il tuo bilancio».
+- **Portfolio.** Dopo il salvataggio la scheda lo conferma, il titolo è la frase dell'attività, una sola indicazione per la foto mancante con «Aggiungi una foto».
+- **CV.** Nome e indirizzo di studio presi da soli; «Dove abiti» al posto di «Indirizzo e città».
+- **Testi.** «Salva e stampa» in tutti i siti; tolti la nota sull'invio al docente, «Suggerimenti sperimentali» e i contatori ripetuti in fondo; pagina iniziale senza numeri, con «Comincia da qui» su Le mie attività.
+
 ## Verifiche e limiti
 
 La PR #31 riporta 167 test superati e screenshot a 1440, 900 e 375 px senza errori console; il pannello docenti autenticato su telefono non è stato verificato in quella PR. Il backend e la gestione QR sono stati provati in ambiente locale. Le prime prove informali con studenti non equivalgono a un pilota sistematico. Il motore SST non è ancora nell'interfaccia: le prove usano frasi sintetiche, in parte già utilizzate per calibrare le regole; non costituiscono una misura di accuratezza sul campo.

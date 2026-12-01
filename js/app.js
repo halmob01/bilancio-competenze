@@ -88,6 +88,9 @@
         portaIlCurriculum(dati);
         stato = L.normalizza(dati);
       }
+      // Indirizzo, anno, nome e classe già detti al server o in un altro sito non si chiedono di nuovo.
+      const comune = ARCH.profiloComune ? ARCH.profiloComune() : {};
+      ['indirizzo', 'anno', 'nome', 'classe'].forEach(function (k) { if (!stato.profilo[k] && comune[k]) stato.profilo[k] = comune[k]; });
       const pos = JSON.parse(M.getItem(CHIAVE_POSIZIONE) || 'null');
       if (pos && D.SEZIONI[pos.s] && D.SEZIONI[pos.s].schermate[pos.k]) ripresa = { s: pos.s, k: pos.k };
     } catch (e) {
@@ -179,6 +182,13 @@
     disegna();
     window.scrollTo(0, y);
     if (idFocus && $(idFocus)) $(idFocus).focus({ preventScroll: true });
+  }
+
+  // Sul telefono la voce aperta sta sotto l'elenco: ci si porta lì, così si vede subito.
+  function dettaglioInVista() {
+    if (largo()) return;
+    const d = principale.querySelector('.ed--aperto .ed__dettaglio');
+    if (d && d.scrollIntoView) d.scrollIntoView({ block: 'start' });
   }
 
   // ---------- Indice (rail e dialogo) ----------
@@ -309,9 +319,11 @@
       h('h2', { id: 'titolo-schermata', text: titolo }));
   }
 
+  // «02 / 05», e se la sezione ha più schermate anche «parte 2 di 3»: così si vede che si va avanti.
   function metaSchermata(extra) {
+    const n = D.SEZIONI[vista.s].schermate.length;
     return String(vista.s + 1).padStart(2, '0') + ' / ' + String(D.SEZIONI.length).padStart(2, '0') +
-      (extra ? ' · ' + extra : '');
+      (n > 1 ? ' · parte ' + (vista.k + 1) + ' di ' + n : '') + (extra ? ' · ' + extra : '');
   }
 
   function corpo(intro, risposta, pieno) {
@@ -360,10 +372,8 @@
   function navigazione() {
     const i = posizione();
     const ultima = i === SEQUENZA.length - 1;
-    const sez = D.SEZIONI[vista.s];
     return h('nav', { class: 'navigazione', 'aria-label': 'Navigazione tra le schermate' },
       h('button', { type: 'button', class: 'pulsante pulsante--secondario', onclick: function () { passo(-1); } }, 'Indietro'),
-      sez.schermate.length > 1 ? h('span', { class: 'meta', text: 'Passo ' + (vista.k + 1) + ' di ' + sez.schermate.length }) : null,
       ultima
         ? (URL_INVIO
           ? h('button', { type: 'button', class: 'pulsante navigazione__avanti', onclick: inviaAlDocente }, 'Invia al docente')
@@ -397,22 +407,22 @@
   // ---------- 01 Il tuo percorso ----------
   function schermataChi() {
     const intro = [
-      h('p', { text: 'Scegli anno e indirizzo: vedrai esempi adatti a te.' })
+      h('p', { text: 'Scegli indirizzo e anno: vedrai esempi adatti a te.' })
     ];
     const risposta = [
-      gruppoScelte({
-        legenda: 'Che anno frequenti?', nome: 'anno', riga: true, quattro: true,
-        opzioni: D.ANNI.map(function (x) { return { id: x.id, testo: x.testo }; }),
-        valore: stato.profilo.anno,
-        aggiorna: function (id) { stato.profilo.anno = id; modificato(); }
-      }),
       gruppoScelte({
         legenda: 'Quale indirizzo frequenti?', nome: 'indirizzo',
         opzioni: D.INDIRIZZI.map(function (x) { return { id: x.id, testo: x.nome }; }),
         valore: stato.profilo.indirizzo,
         aggiorna: function (id) { stato.profilo.indirizzo = id; modificato(); }
       }),
-      campo({ id: 'f-nome', etichetta: URL_INVIO ? 'Nome e cognome' : 'Nome e cognome', suggerimento: URL_INVIO ? 'Serve per inviare il bilancio al docente.' : null, max: 80, autocomplete: 'name', valore: stato.profilo.nome, aggiorna: function (v) { stato.profilo.nome = v; } }),
+      gruppoScelte({
+        legenda: 'Che anno frequenti?', nome: 'anno', riga: true, quattro: true,
+        opzioni: D.ANNI.map(function (x) { return { id: x.id, testo: x.testo }; }),
+        valore: stato.profilo.anno,
+        aggiorna: function (id) { stato.profilo.anno = id; modificato(); }
+      }),
+      campo({ id: 'f-nome', etichetta: 'Nome e cognome', max: 80, autocomplete: 'name', valore: stato.profilo.nome, aggiorna: function (v) { stato.profilo.nome = v; } }),
       campo({ id: 'f-classe', etichetta: 'Classe', max: 40, valore: stato.profilo.classe, aggiorna: function (v) { stato.profilo.classe = v; } })
     ];
     return [testa(metaSchermata(), 'Da dove parti'), corpo(intro, risposta)];
@@ -489,6 +499,7 @@
     esperienzaAperta = e.id;
     modificato();
     ridisegna('f-esp-' + e.id + '-azione');
+    dettaglioInVista();
   }
 
   function eliminaEsperienza(e) {
@@ -570,13 +581,12 @@
       campo({ id: p + 'titolo', etichetta: 'Come la chiami? Poche parole', suggerimento: 'Per ritrovarla nell\'elenco.', max: 200, valore: e.titolo,
         aggiorna: function (v) { e.titolo = v; aggiornaVoce(e); controllaTitolo(); } }),
       avvisoTitolo,
-      h('div', { class: 'due-colonne' },
-        testoCampo('difficolta', 'Che cosa è stato difficile?', 'Che cosa non sapevi fare prima?', 3),
-        testoCampo('aiuto', 'Chi o che cosa ti ha aiutato?', 'Un compagno, il tutor, un manuale, un video, un errore.', 3)),
       testoCampo('prova', 'Come potresti dimostrarlo?', 'Una foto, un lavoro finito, il giudizio del tutor.', 3),
-      h('details', { class: 'dettagli', open: !!e.autonomia || (ctx !== 'tirocinio' && pieno(e.contesto)) },
-        h('summary', { text: 'Altri dettagli' }),
+      h('details', { class: 'dettagli', open: !!e.autonomia || pieno(e.difficolta) || pieno(e.aiuto) || (ctx !== 'tirocinio' && pieno(e.contesto)) },
+        h('summary', { text: 'Altri dettagli (facoltativi)' }),
         h('div', { class: 'dettagli__corpo' },
+          testoCampo('difficolta', 'Che cosa è stato difficile?', 'Che cosa non sapevi fare prima?', 3),
+          testoCampo('aiuto', 'Chi o che cosa ti ha aiutato?', 'Un compagno, il tutor, un manuale, un video, un errore.', 3),
           ctx !== 'tirocinio' ? testoCampo('contesto', 'Dove eri e con chi?', null, 2) : null,
           gruppoScelte({
             legenda: 'Oggi, quanto sapresti rifarlo?', nome: p + 'autonomia', riga: true, opzioni: D.AUTONOMIA, valore: e.autonomia,
@@ -664,6 +674,7 @@
       esperienzaAperta = e.id;
       modificato();
       ridisegna('f-esp-' + e.id + '-azione');
+      dettaglioInVista();
     };
     const riga = function (pr) {
       const gia = stato.esperienze.some(function (x) { return x.attivita === pr.id; });
@@ -675,8 +686,7 @@
     const prime = proposte.slice(0, 5);
     const altre = proposte.slice(5);
     return aiuto(
-      h('p', { class: 'meta', text: 'Dalle tue attività' }),
-      h('p', { text: 'Puoi usare le tue attività.' }),
+      h('p', { text: 'Dalle tue attività: tocca quella che vuoi usare.' }),
       h('ul', { class: 'elenco-proposte' }, prime.map(riga)),
       altre.length ? h('details', null, h('summary', { text: 'Mostra le altre ' + altre.length }), h('ul', { class: 'elenco-proposte' }, altre.map(riga))) : null);
   }
@@ -691,7 +701,7 @@
       }))) : null,
       riquadroAttivita(pieneAbbastanza),
       riquadroDiario({
-        intro: 'Puoi usare il tuo diario, un tirocinio alla volta.',
+        intro: 'Dal tuo diario: un tirocinio alla volta.',
         nome: function (pr) { return pr.titolo; },
         pulsante: function (pr) { return 'Crea la scheda: ' + pr.titolo; },
         gia: function (pr) { return pieneAbbastanza || stato.esperienze.some(function (x) { return x.titolo === pr.titolo; }); },
@@ -702,6 +712,7 @@
           esperienzaAperta = e.id;
           modificato();
           ridisegna('f-esp-' + e.id + '-azione');
+          dettaglioInVista();
         }
       })
     ];
@@ -730,7 +741,7 @@
       voci: stato.esperienze.map(function (e) {
         return { id: e.id, gruppo: contestoDi(e) || 'senza', titolo: titoloVoce(e), nota: notaVoce(e), stato: mancanti(e).length ? 'manca' : 'ok' };
       }),
-      apri: function (id) { esperienzaAperta = id; ridisegna('f-esp-' + id + '-azione'); },
+      apri: function (id) { esperienzaAperta = id; ridisegna('f-esp-' + id + '-azione'); dettaglioInVista(); },
       chiudi: function () { const id = esperienzaAperta; esperienzaAperta = null; ridisegna('esp-voce-' + id); },
       dettaglio: aperta ? dettaglioEsperienza(aperta) : null,
       vuoto: 'Premi «+ Aggiungi» per raccontare una cosa.'
@@ -855,7 +866,7 @@
     const risposta = elencoDettaglio({
       aria: 'Le sei situazioni', prefisso: 'sf-voce-', aperta: situazioneAperta,
       voci: D.SITUAZIONI.map(function (s) { const n = notaSituazione(s); return { id: s.id, titolo: s.verbo, nota: n.nota, stato: n.stato }; }),
-      apri: function (id) { situazioneAperta = id; ridisegna('blocco-' + id); },
+      apri: function (id) { situazioneAperta = id; ridisegna('blocco-' + id); dettaglioInVista(); },
       chiudi: function () { const id = situazioneAperta; situazioneAperta = null; ridisegna('sf-voce-' + id); },
       dettaglio: aperta ? dettaglioSituazione(aperta) : null,
       vuoto: 'Scegli una situazione dall\'elenco.'
@@ -1005,7 +1016,7 @@
 
     const devo = b.devoImparare.map(function (x) { return voce(x.testo, x.fonte + (x.rif.sezione === 'sofare' ? ' — non lo so ancora fare' : ''), x.rif, interattivo); });
     const mai = b.maiAffrontato.length ? [
-      h('h4', { text: 'Non l\'ho mai affrontato' }),
+      h('h4', { text: 'Non mi è mai capitato' }),
       h('p', { class: 'nota', text: 'Cose che non hai ancora provato.' }),
       h('ul', { class: 'voci' }, b.maiAffrontato.map(function (x) { return voce(x.nota, x.situazione, x.rif, interattivo); }))
     ] : [];

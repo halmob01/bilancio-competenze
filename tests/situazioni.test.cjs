@@ -257,3 +257,73 @@ test('quadro SST: le proposte senza risposta non contano', () => {
   assert.equal(q2.mappe[0].totale.dichiarata, 1);
   assert.deepEqual(S.quadro(null, ind).dubbi, []);
 });
+
+// ---------- Trasversali della sperimentazione regionale (metodo FVG) ----------
+const TEAM = require('../js/contenuti/sst-tr-team-3.js');
+
+test('costrutti trasversali regionali: solo per le classi in sperimentazione, al livello dell\'anno', () => {
+  assert.equal(C.COSTRUTTI_TRASVERSALI.competenze.length, 10, 'cinque costrutti, III e IV livello');
+  C.COSTRUTTI_TRASVERSALI.competenze.forEach((x) => assert.ok(C.esiste(x.id) && [3, 4].includes(x.eqf) && x.semplice && x.ufficiale, x.id));
+  assert.equal(C.trasversaliPer('anno1').quadro, 'accordo-2019');
+  assert.deepEqual(C.trasversaliPer('anno2', { filiera: false }).competenze, C.TRASVERSALI);
+  const f = C.trasversaliPer('anno2', { filiera: true });
+  assert.equal(f.quadro, 'filiera-rl');
+  assert.ok(f.competenze.length === 5 && f.competenze.every((x) => x.eqf === 3));
+  assert.ok(C.trasversaliPer('anno4', { filiera: true }).competenze.every((x) => x.eqf === 4));
+  // i costrutti non entrano nell'interfaccia dello studente finché la classe non è segnata
+  assert.ok(!C.gruppiPer('informatica', 'anno1').some((g) => g.competenze.some((x) => /^tf\d-/.test(x.id))));
+});
+
+test('mappa team work III: completa, senza ADA, con gli indicatori regionali', () => {
+  assert.deepEqual(S.verificaMappa(TEAM, C), []);
+  assert.equal(TEAM.tipo, 'trasversale');
+  assert.deepEqual(TEAM.fonte.ada, []);
+  assert.equal(TEAM.situazioni.length, 8, 'le otto casistiche del documento regionale');
+  assert.ok(TEAM.situazioni.every((s) => s.competenza === 'tf3-team' && s.origine === 'RL' && s.indicatori.length));
+  assert.equal(C.trova('tf3-team').eqf, TEAM.eqf);
+  // una mappa trasversale senza indicatori non passa
+  const senza = JSON.parse(JSON.stringify(TEAM));
+  delete senza.situazioni[0].indicatori;
+  assert.ok(S.verificaMappa(senza, C).includes('tw3-intervento: indicatori'));
+  // una mappa tecnica senza ADA continua a non passare
+  const tecnica = Object.assign({}, MAPPA, { fonte: Object.assign({}, MAPPA.fonte, { ada: [] }) });
+  assert.ok(S.verificaMappa(tecnica, C).includes('fonte'));
+});
+
+test('mappa team work III: frasi di esempio', () => {
+  const ind = S.compila([TEAM]);
+  const casi = [
+    ['quando non capivo come collegare il quadro ho chiesto aiuto al tutor', 'tw3-aiuto'],
+    ['abbiamo diviso i compiti e ho finito la mia parte in tempo', 'tw3-compiti'],
+    ['ho partecipato alla riunione del mattino con il capo', 'tw3-riunioni'],
+    ['ho caricato la relazione nella cartella condivisa su Teams', 'tw3-piattaforma'],
+    ['ho letto il manuale della stampante per capire come configurarla', 'tw3-raccolta'],
+    ['nella discussione ho detto la mia aspettando il mio turno', 'tw3-intervento'],
+    ['ho trattato con rispetto un compagno anche se non ero d\'accordo', 'tw3-rispetto'],
+    ['ho scelto le informazioni utili dalle fonti affidabili', 'tw3-selezione']
+  ];
+  casi.forEach(([t, id]) => assert.deepEqual(ids(S.associa({ testo: t }, ind)), [id], t));
+  assert.equal(S.associa({ testo: 'ho lavorato in gruppo' }, ind).esito, 'dubbio', 'troppo vaga: al docente');
+  assert.deepEqual(S.associa({ testo: 'non ho chiesto aiuto e ho sbagliato' }, ind).motivi, ['negazione']);
+});
+
+test('quadro del team work: indicatori per il docente, osservazione solo sua', () => {
+  const ind = S.compila([TEAM]);
+  const q = S.quadro([
+    { id: 'd1', fatto: 'ho chiesto aiuto al tutor quando non capivo il compito' },
+    { id: 'd2', fatto: 'riunione di reparto', osservate: ['tw3-riunioni'] }
+  ], ind);
+  assert.equal(q.mappe[0].tipo, 'trasversale');
+  const voci = q.mappe[0].dimensioni.flatMap((d) => d.situazioni);
+  const aiuto = voci.find((v) => v.id === 'tw3-aiuto');
+  assert.equal(aiuto.stato, 'dichiarata');
+  assert.equal(aiuto.indicatori.length, 4);
+  assert.equal(aiuto.titolo, 'Richiesta di aiuto');
+  assert.equal(voci.find((v) => v.id === 'tw3-riunioni').stato, 'osservata');
+  assert.equal(q.competenze['tf3-team'].situazioni, 8);
+});
+
+test('la mappa trasversale non tocca il DOM e non fa richieste di rete', () => {
+  const t = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js/contenuti/sst-tr-team-3.js'), 'utf8');
+  assert.ok(!/document\.|fetch\(|XMLHttpRequest|innerHTML/.test(t));
+});

@@ -142,6 +142,10 @@ Con l'aggancio del docente e `paroleNuove` queste parole entrano nel lessico del
 - **Area docenti:** la scheda SST in formato FVG con le caselle per studente (dichiarata, documentata, osservata), l'elenco «Da agganciare» con i casi dubbi e la proposta di parole nuove. La logica c'è già (`quadro`, `paroleNuove`, `aggiungiLessico`): manca l'interfaccia, e vanno salvati nel server l'esito di ogni attività e il lessico del CFP.
 - **Bilancio, diario, curriculum:** leggono le associazioni senza chiedere niente allo studente.
 
+## Competenze trasversali
+
+Le classi in sperimentazione di filiera hanno anche mappe trasversali nello stesso formato (prima: team work, III livello). Fonti, regole e limiti in [TRASVERSALI.md](TRASVERSALI.md).
+
 ## Come aggiungere una mappa
 
 1. Crea un nuovo file in `js/contenuti/` con lo stesso formato.

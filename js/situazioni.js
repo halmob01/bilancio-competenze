@@ -373,13 +373,14 @@
     indice.elenco.forEach(function (x) {
       let m = mappe.find(function (y) { return y.id === x.mappa.id; });
       if (!m) {
-        m = { id: x.mappa.id, titolo: x.mappa.titolo, eqf: x.mappa.eqf, soglia: x.mappa.soglia === undefined ? null : x.mappa.soglia, totale: vuoto(),
+        m = { id: x.mappa.id, titolo: x.mappa.titolo, tipo: x.mappa.tipo || 'tecnica', eqf: x.mappa.eqf, soglia: x.mappa.soglia === undefined ? null : x.mappa.soglia, totale: vuoto(),
           dimensioni: (x.mappa.dimensioni || []).map(function (d) { return { id: d.id, numero: d.numero, titolo: d.titolo, totale: vuoto(), gradoMassimo: { dichiarata: null, documentata: null, osservata: null }, situazioni: [] }; }) };
         mappe.push(m);
       }
       const s = stato[x.sit.id];
       const d = m.dimensioni.find(function (y) { return y.id === x.sit.dimensione; });
       const voce = { id: x.sit.id, codice: x.sit.codice, grado: x.sit.grado, origine: x.sit.origine, competenza: x.sit.competenza, docente: x.sit.docente,
+        titolo: x.sit.titolo || null, indicatori: x.sit.indicatori || [],
         dichiarata: s.dichiarata, documentata: s.documentata, osservata: s.osservata,
         stato: s.osservata ? 'osservata' : s.documentata ? 'documentata' : s.dichiarata ? 'dichiarata' : null, attivita: s.attivita };
       if (d) {
@@ -398,7 +399,8 @@
   function verificaMappa(m, competenze) {
     const errori = [];
     if (!m || !m.id || !m.eqf || !Array.isArray(m.dimensioni) || !Array.isArray(m.situazioni)) return ['struttura'];
-    if (!m.fonte || !m.fonte.sst || !m.fonte.ada || !m.fonte.ada.length) errori.push('fonte');
+    // Le mappe trasversali non hanno ADA: la competenza è sganciata da un processo di lavoro (documento regionale, Parte II).
+    if (!m.fonte || !m.fonte.sst || !Array.isArray(m.fonte.ada) || (m.tipo !== 'trasversale' && !m.fonte.ada.length)) errori.push('fonte');
     const dim = m.dimensioni.map(function (d) { return d.id; });
     const ids = {};
     m.situazioni.forEach(function (s) {
@@ -414,6 +416,8 @@
       if (!s.lessico || !((s.lessico.forte && s.lessico.forte.length) || (s.lessico.generico && s.lessico.generico.length))) errori.push(dove + ': lessico');
       if (s.lessico && Object.keys(s.lessico).some(function (t) { return TIPI.indexOf(t) === -1; })) errori.push(dove + ': tipo di lessico');
       if (s.contesti && s.contesti.some(function (c) { return LUOGHI.indexOf(c) === -1; })) errori.push(dove + ': contesti');
+      if (s.indicatori !== undefined && (!Array.isArray(s.indicatori) || !s.indicatori.length || s.indicatori.some(function (t) { return typeof t !== 'string' || !t.trim(); }))) errori.push(dove + ': indicatori');
+      if (m.tipo === 'trasversale' && !s.indicatori) errori.push(dove + ': indicatori');
     });
     return errori;
   }

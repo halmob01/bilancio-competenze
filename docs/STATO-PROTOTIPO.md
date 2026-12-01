@@ -22,7 +22,7 @@ Le importazioni sono su richiesta e in sola lettura. Il portale statico su GitHu
 
 ## Roadmap proposta
 
-- [ ] Consolidare i documenti correnti e verificare la PR #22 (scorrimento lingue) rispetto a main.
+- [x] Consolidare i documenti correnti e verificare la PR #22 (scorrimento lingue) rispetto a main. Fatto l'1/12: la correzione è stata riportata nel sito del CV (`cv/js/app.js`); in main anche le PR #33, #37, #38 e #39 (motore SST con negazioni, trasversali e curvatura per le classi in filiera, campo filiera sulla classe con migrazione 10, inventario di riuso).
 - [ ] SST: raccogliere 50–100 frasi autentiche anonime per indirizzo, verificare grado/soglia sulle schede originali, lessico e aggiunte CFP con i docenti; estendere le mappe alle altre competenze e al IV livello. Solo dopo integrare proposte nel portfolio e coda dei dubbi nel pannello.
 - [ ] Catalogo: rivedere le frasi semplici e i riferimenti delle sei situazioni; compilare CURVATURE.informatica esclusivamente dal PFP.
 - [ ] Area docenti: definire permessi per lettura, commenti, modifiche, annullamento e registro; completare modalità docente, filtri, feedback e stato osservato. Proposta da confermare: non sovrascrivere l'autovalutazione con il giudizio docente.

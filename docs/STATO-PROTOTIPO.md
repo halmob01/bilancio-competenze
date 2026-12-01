@@ -12,8 +12,8 @@ Questo è il quadro operativo corrente; i resoconti precedenti sono conservati c
 | Diario | Tirocini e settimane, assenze/ritardi, import verso portfolio, bilancio e CV | Feedback docente, verificare esportazioni e uso sul campo |
 | CV | Tre modelli, Word/PDF nativi, personalizzazione e import da bilancio/diario | Competenze regionali e portfolio, foto e correzioni in anteprima sincronizzate, test Microsoft Word |
 | Orientamento | Entrata (open day) e uscita (filiera), correzioni normative documentate | Revisione didattica e aggiornamento annuale della filiera |
-| Catalogo | Tecnico-professionali, base, trasversali, articolazioni, fonti regionali | Frasi semplici e corrispondenze da validare; curvatura Informatica dal PFP |
-| SST | Motore puro separato dai contenuti; quattro mappe, 68 situazioni | Validazione su testi reali, ampliamento e integrazione UI |
+| Catalogo | Tecnico-professionali, base, trasversali, articolazioni, fonti regionali; costrutti trasversali della sperimentazione regionale per le classi in filiera | Frasi semplici e corrispondenze da validare; curvatura Informatica dal PFP; segnare nel server le classi in filiera ([trasversali](TRASVERSALI.md)) |
+| SST | Motore puro separato dai contenuti; quattro mappe, 68 situazioni; negazioni, lessico del CFP fuori dalle mappe, quadro per studente e competenza | Validazione su testi reali, ampliamento, salvataggio di esiti e lessico nel server, integrazione UI |
 | Backend | Node/SQLite, QR/codice, sessioni, sincronizzazione, conflitti, revisioni, foto/file e cestino | Offline completo, sicurezza finale e installazione |
 | Docenti | Classi, cartellini, account, avanzamento, CSV, attività e vista competenze | Lettura dei documenti, storico e feedback firmati implementati nel ramo area docenti; filtri per livello e prove implementati; restano correzione diretta, validazione evidenze per competenza, coda SST |
 | Produzione | Script di installazione, servizio, backup predisposti | Dominio dedicato, DPO, backup esterno, aggiornamento/rollback, collaudo e installazione |
@@ -38,7 +38,7 @@ Lettura dei cinque documenti dal pannello, storico in sola lettura, restituzioni
 
 La PR #31 riporta 167 test superati e screenshot a 1440, 900 e 375 px senza errori console; il pannello docenti autenticato su telefono non è stato verificato in quella PR. Il backend e la gestione QR sono stati provati in ambiente locale. Le prime prove informali con studenti non equivalgono a un pilota sistematico. Il motore SST non è ancora nell'interfaccia: le prove usano frasi sintetiche, in parte già utilizzate per calibrare le regole; non costituiscono una misura di accuratezza sul campo.
 
-Riferimenti: [piano](PIANO-PORTALE.md), [backend](RIPRESA-BACKEND.md), [SST](SST-PILOTA.md), [portfolio](PORTFOLIO.md), [filiera](FILIERA.md), [sviluppi futuri](FUTURO.md).
+Riferimenti: [piano](PIANO-PORTALE.md), [backend](RIPRESA-BACKEND.md), [SST](SST-PILOTA.md), [trasversali](TRASVERSALI.md), [portfolio](PORTFOLIO.md), [filiera](FILIERA.md), [sviluppi futuri](FUTURO.md).
 
 ---
 

@@ -273,12 +273,13 @@
   // Posso dimostrarlo / Devo ancora imparare. Riporta soltanto le parole dello
   // studente; ogni voce ha un rimando («rif») alla schermata di origine.
   // Le competenze del catalogo per questo studente (indirizzo e anno), senza doppioni, poi quelle già risposte e non più in elenco.
-  function regionaliPer(stato) {
+  // opz.filiera: la classe partecipa alla sperimentazione delle filiere (lo decide il docente, non si deduce da indirizzo e anno).
+  function regionaliPer(stato, opz) {
     const C = catalogo();
     if (!C) return [];
     const viste = {};
     const out = [];
-    C.gruppiPer(stato.profilo.indirizzo, stato.profilo.anno, { articolazioni: stato.profilo.articolazioni }).forEach(function (g) {
+    C.gruppiPer(stato.profilo.indirizzo, stato.profilo.anno, { articolazioni: stato.profilo.articolazioni, filiera: !!(opz && opz.filiera) }).forEach(function (g) {
       g.competenze.forEach(function (x) {
         if (!viste[x.id]) {
           viste[x.id] = true;
@@ -309,10 +310,10 @@
   }
 
   // Che cosa dire ai documenti e ai docenti: per ogni competenza con una risposta, la frase semplice e il testo ufficiale della Regione.
-  function riferimentiRegionali(stato) {
+  function riferimentiRegionali(stato, opz) {
     const C = catalogo();
     const info = C ? C.infoPer(stato.profilo.indirizzo, stato.profilo.anno, stato.profilo.articolazioni) : null;
-    const voci = regionaliPer(stato).filter(function (x) { return stato.regionali[x.id] && stato.regionali[x.id].livello; }).map(function (x) {
+    const voci = regionaliPer(stato, opz).filter(function (x) { return stato.regionali[x.id] && stato.regionali[x.id].livello; }).map(function (x) {
       return { id: x.id, semplice: x.semplice, ufficiale: x.ufficiale, livello: livello(stato.regionali[x.id].livello).breve, area: x.area, fonte: x.fonte };
     });
     // Le sei situazioni comuni con una risposta, e a quali riferimenti normativi corrispondono (js/dati.js).
@@ -322,7 +323,7 @@
     return { info: info, voci: voci, situazioni: situazioni };
   }
 
-  function componiBilancio(stato, portfolio) {
+  function componiBilancio(stato, portfolio, opz) {
     const b = {
       soFare: [],
       daDocumentare: [],
@@ -355,7 +356,7 @@
     });
 
     // Le competenze regionali stanno negli stessi quattro elenchi: lo studente legge la sua frase semplice.
-    regionaliPer(stato).forEach(function (x) {
+    regionaliPer(stato, opz).forEach(function (x) {
       const r = stato.regionali[x.id];
       const l = r ? livello(r.livello) : null;
       if (!l) return;

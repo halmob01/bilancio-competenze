@@ -99,7 +99,7 @@ Non tocca Apache, systemd, pacchetti o porte. Si può rieseguire (non rifà quel
 | `backup.js` | copia notturna in `/var/lib/portale/backup/portale-AAAA-MM-GG.sqlite`, tiene 7 giornaliere, 4 settimanali (domenica), 12 mensili (giorno 1) |
 | `amministra.js` | dal terminale: `crea-docente EMAIL "NOME" [--admin]` (stampa la password provvisoria), `reimposta-password`, `disattiva-docente`, `elenco-docenti`, `stato` |
 
-**Tabelle** (migrazioni 1-3): `registro`, `classi`, `studenti` (codice e codice QR in chiaro per ristampare i cartellini, `versione_codice`, `attivo`, `cartella_rete`), `docenti`, `sessioni` (solo l'impronta SHA-256 del token), `documenti` (uno per studente e tipo, con `rev`), `revisioni` (con autore), `letture` (registro delle letture e modifiche dei docenti), `impostazioni`.
+**Tabelle** (migrazioni 1-3): `registro`, `classi` (con `filiera`, migrazione 10: la classe partecipa alla sperimentazione delle filiere), `studenti` (codice e codice QR in chiaro per ristampare i cartellini, `versione_codice`, `attivo`, `cartella_rete`), `docenti`, `sessioni` (solo l'impronta SHA-256 del token), `documenti` (uno per studente e tipo, con `rev`), `revisioni` (con autore), `letture` (registro delle letture e modifiche dei docenti), `impostazioni`.
 
 **Richieste dell'API**
 
@@ -113,7 +113,7 @@ Non tocca Apache, systemd, pacchetti o porte. Si può rieseguire (non rifà quel
 | `GET /api/documenti` | studente | elenco dei suoi documenti con revisione |
 | `GET/PUT /api/documenti/:tipo` | studente | legge / salva `{base, dati}` |
 | `GET /api/documenti/:tipo/revisioni[/:rev]` | studente | cronologia e versioni precedenti |
-| `GET/POST /api/classi` | docente | elenco e creazione delle classi |
+| `GET/POST /api/classi` | docente | elenco e creazione delle classi (anche `filiera: true`) |
 | `GET/POST /api/classi/:id/studenti` | docente | studenti con codice stampato, QR, ultimo accesso, dispositivi; aggiunta da `{studenti: [{nome, cognome}]}` |
 | `PATCH /api/studenti/:id` | docente | nome, cognome, classe, attivo |
 | `POST /api/studenti/:id/rigenera` | docente | nuovi codici, i vecchi non valgono, tutte le sessioni chiuse |
@@ -276,7 +276,7 @@ Verifica sui testi della cartella di progetto «Filiera 4+2». Ogni correzione h
 - **Competenze di base** (`js/competenze.js`, `BASE`): le competenze culturali di base della DGR 3192/2020, Allegato B1, con il testo ufficiale; fino al III anno quelle di III livello EQF (lingua straniera A2 QCER), al IV anno quelle di IV livello (B1 QCER), che presuppongono le prime. Frasi semplici da rivedere con i docenti dell'area culturale.
 - **Competenze personali, sociali, di apprendimento e imprenditoriali** (`TRASVERSALI`): le quattro dell'Accordo Regioni 18/12/2019, Allegato 2, richieste con valutazione distinta nei quadriennali di filiera (DGR 2954/2024, All. B, punto 2). Le sei situazioni del bilancio hanno ora `riferimenti` (in `js/dati.js`) verso B1, B2 ricorsive e Allegato 2: corrispondenza di massima, da rivedere.
 - **Indirizzo del Repertorio** (`articolazioniPer`, `profilo.articolazioni` nel bilancio): lo standard è la figura più l'indirizzo scelto (Decreto 12550/2013, §3.2). Nella schermata delle competenze lo studente sceglie su che cosa lavora la classe; gli altri indirizzi spariscono, le risposte già date restano in «Già scelte prima». Il dossier riporta il nome ufficiale dell'indirizzo.
-- **Curvatura dei quadriennali** (`CURVATURE`): il posto per le competenze del profilo curvato verso l'ITS (DGR 2954/2024, All. B, punto 5). È vuoto: il testo va preso dal PFP del CFP, non si inventa.
+- **Curvatura dei quadriennali** (`CURVATURE`): il posto per le competenze del profilo curvato verso l'ITS (DGR 2954/2024, All. B, punto 5). È vuoto: il testo va preso dal PFP del CFP, non si inventa. Vale solo per le classi in sperimentazione di filiera (`gruppiPer` con `{ filiera: true }`, vedi [TRASVERSALI.md](TRASVERSALI.md)).
 - **EQF e certificazione**: nel dossier e nel pannello docenti il livello EQF è detto «del titolo di riferimento», non un livello raggiunto, con l'avvertenza che il bilancio è autovalutazione e non valutazione né certificazione (D.Lgs. 13/2013). Il riquadro si chiama «Le competenze di riferimento» e ogni voce riporta la sua fonte.
 - **Orientamento** (`orientamento/js/orientamento.js`): nel quadriennale la mappa ha la tappa della qualifica al terzo anno (DGR 2954/2024, All. B, punto 3); la nota sulla riforma dice che l'accesso diretto a ITS ed Esame di Stato in Lombardia oggi non vale (SETT 2025, par. III); dal diploma all'ITS serve il certificato IFTS (legge 99/2022, art. 1 c. 2); la strada «Scuola professionale» non promette il riconoscimento (Decreto 12550/2013, §4.6); nuova nota sui passaggi nei quadriennali fino al II anno (DGR 2954/2024, All. B, punto 6).
 

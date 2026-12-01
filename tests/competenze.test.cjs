@@ -73,6 +73,33 @@ test('curvatura dei quadriennali (DGR 2954/2024, All. B, punto 5): vuota finché
   assert.ok(!C.gruppiPer('informatica', 'anno1').some((g) => g.area === 'curvatura'), 'nessun testo inventato');
 });
 
+test('curvatura: solo per le classi in sperimentazione di filiera, non per indirizzo', () => {
+  const cv = C.CURVATURE.informatica;
+  const prima = cv.competenze.slice();
+  cv.competenze.push({ id: 'cv-prova', semplice: 'Prova', ufficiale: 'Prova' });
+  try {
+    assert.ok(!C.gruppiPer('informatica', 'anno1').some((g) => g.area === 'curvatura'), 'classe del percorso ordinario 3+1');
+    assert.ok(C.gruppiPer('informatica', 'anno1', { filiera: true }).some((g) => g.area === 'curvatura'), 'classe in sperimentazione');
+    assert.ok(!C.gruppiPer('informatica', 'anno1', { filiera: true, soloTecniche: true }).some((g) => g.area === 'curvatura'));
+  } finally { cv.competenze.length = 0; prima.forEach((x) => cv.competenze.push(x)); }
+});
+
+test('curvatura nel bilancio: regionaliPer la mostra solo con l\'opzione della classe', () => {
+  const cv = C.CURVATURE.informatica;
+  const prima = cv.competenze.slice();
+  cv.competenze.push({ id: 'cv-prova', semplice: 'Prova', ufficiale: 'Prova' });
+  try {
+    const s = L.statoVuoto();
+    s.profilo = Object.assign(s.profilo, { indirizzo: 'informatica', anno: 'anno1' });
+    assert.ok(!L.regionaliPer(s).some((x) => x.id === 'cv-prova'), 'senza opzioni: percorso ordinario');
+    assert.ok(!L.regionaliPer(s, { filiera: false }).some((x) => x.id === 'cv-prova'));
+    assert.ok(L.regionaliPer(s, { filiera: true }).some((x) => x.id === 'cv-prova'));
+    s.regionali['cv-prova'] = { livello: 'con_aiuto', nota: '' };
+    assert.ok(L.riferimentiRegionali(s, { filiera: true }).voci.some((v) => v.id === 'cv-prova'));
+    assert.ok(!L.riferimentiRegionali(s).voci.some((v) => v.id === 'cv-prova'));
+  } finally { cv.competenze.length = 0; prima.forEach((x) => cv.competenze.push(x)); }
+});
+
 test('riferimenti nel dossier: EQF del titolo, non dello studente, e avvertenza sulla certificazione', () => {
   const s = L.statoVuoto();
   s.profilo = Object.assign(s.profilo, { indirizzo: 'informatica', anno: 'anno3' });

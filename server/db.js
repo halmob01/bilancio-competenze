@@ -170,7 +170,11 @@ const MIGRAZIONI = [
      osservata INTEGER NOT NULL DEFAULT 0 CHECK (osservata IN (0,1)),
      quando TEXT NOT NULL,
      PRIMARY KEY(studente_id, attivita)
-   );`
+   );`,
+
+  // 10. La classe partecipa alla sperimentazione delle filiere (DM 240/2023)? Non si deduce da indirizzo e anno: lo dice il docente.
+  // Decide quali costrutti trasversali e quale curvatura vedono gli studenti (js/competenze.js, trasversaliPer e gruppiPer).
+  `ALTER TABLE classi ADD COLUMN filiera INTEGER NOT NULL DEFAULT 0;`
 ];
 
 function apri(percorso) {

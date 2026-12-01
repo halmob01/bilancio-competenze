@@ -424,6 +424,34 @@ test('pannello docenti: riepilogo della classe, scheda dello studente, modifica 
   } finally { await p.chiudi(); }
 });
 
+test('classe in sperimentazione di filiera: spenta di default, la imposta il docente, arriva al profilo dello studente', async () => {
+  const p = await avvia();
+  try {
+    const k = await preparaClasse(p);
+    const accedi = async () => (await p.chiedi('POST', '/api/accesso/studente', { codice: k.studenti[0].codice })).json.profilo;
+    assert.equal((await p.chiedi('GET', '/api/classi', undefined, { cookie: k.docente })).json.classi[0].filiera, 0, 'di default percorso ordinario 3+1');
+    assert.equal((await accedi()).filiera, false);
+    // Si accende solo con un vero «true»: una stringa o un numero non bastano
+    await p.chiedi('PATCH', '/api/classi/' + k.classeId, { filiera: 'true' }, { cookie: k.docente });
+    await p.chiedi('PATCH', '/api/classi/' + k.classeId, { filiera: 1 }, { cookie: k.docente });
+    assert.equal((await accedi()).filiera, false);
+    assert.equal((await p.chiedi('PATCH', '/api/classi/' + k.classeId, { filiera: true }, { cookie: k.docente })).stato, 200);
+    assert.equal((await p.chiedi('GET', '/api/classi', undefined, { cookie: k.docente })).json.classi[0].filiera, 1);
+    assert.equal((await accedi()).filiera, true);
+    const sc = await p.chiedi('GET', '/api/studenti/' + k.studenti[0].id, undefined, { cookie: k.docente });
+    assert.equal(sc.json.studente.filiera, true);
+    // Una modifica che non nomina il campo non lo cambia
+    await p.chiedi('PATCH', '/api/classi/' + k.classeId, { nome: '3ELF' }, { cookie: k.docente });
+    assert.equal((await accedi()).filiera, true);
+    assert.equal((await p.chiedi('PATCH', '/api/classi/' + k.classeId, { filiera: false }, { cookie: k.docente })).stato, 200);
+    assert.equal((await accedi()).filiera, false);
+    // Alla creazione
+    const nuova = await p.chiedi('POST', '/api/classi', { nome: '1INF', indirizzo: 'informatica', anno: 1, annoScolastico: '2026/27', filiera: true }, { cookie: k.docente });
+    const el = (await p.chiedi('GET', '/api/classi', undefined, { cookie: k.docente })).json.classi;
+    assert.equal(el.find((c) => c.id === nuova.json.id).filiera, 1);
+  } finally { await p.chiudi(); }
+});
+
 test('gestione dei docenti dal pannello: password provvisoria da cambiare, reimpostazione, disattivazione', async () => {
   const p = await avvia();
   try {

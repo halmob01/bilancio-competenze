@@ -908,7 +908,7 @@
     }
     const C = window.BC_COMPETENZE || null;
     const info = C ? C.infoPer(p.indirizzo, p.anno, p.articolazioni) : null;
-    const tutte = L.regionaliPer(stato);
+    const tutte = L.regionaliPer(stato, opzioniClasse());
     // Lo standard è la figura più l'indirizzo scelto (Decreto 12550/2013, §3.2): chi sa su che cosa lavora la classe lo sceglie qui.
     const possibili = C && C.articolazioniPer ? C.articolazioniPer(p.indirizzo, p.anno) : { qualifica: [], diploma: [] };
     const sceltaIndirizzo = ['diploma', 'qualifica'].filter(function (liv) { return possibili[liv].length > 1; }).map(function (liv) {
@@ -975,8 +975,15 @@
       pieno ? contenuto : h('p', { class: 'vuoto', text: vuoto }));
   }
 
+  // Che cosa sa il server della classe dello studente: oggi solo se partecipa alla sperimentazione delle filiere.
+  // Senza accesso al server (lavoro solo sul dispositivo) non c'è classe: valgono i percorsi ordinari 3+1.
+  function opzioniClasse() {
+    const s = ARCH.sessione();
+    return { filiera: !!(s && s.profilo && s.profilo.filiera) };
+  }
+
   function dossier(interattivo) {
-    const b = L.componiBilancio(stato, portfolioGrezzo());
+    const b = L.componiBilancio(stato, portfolioGrezzo(), opzioniClasse());
     const ind = D.INDIRIZZI.find(function (x) { return x.id === stato.profilo.indirizzo; });
     const data = stato.aggiornato ? new Date(stato.aggiornato).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     const annoScelto = D.ANNI.find(function (x) { return x.id === stato.profilo.anno; });
@@ -1022,7 +1029,7 @@
 
   // In fondo: a quali competenze regionali corrispondono le frasi del bilancio, con il testo ufficiale. Nella stampa è aperto.
   function riferimentiRegionali(interattivo) {
-    const r = L.riferimentiRegionali(stato);
+    const r = L.riferimentiRegionali(stato, opzioniClasse());
     if (!r.voci.length && !r.situazioni.length) return null;
     const elenco = h('ul', { class: 'voci' }, r.voci.map(function (v) {
       return h('li', { class: 'voce' }, h('p', null, h('strong', { text: v.semplice })), h('p', { class: 'meta', text: 'Riferimento: ' + v.ufficiale + '.' + (v.fonte ? ' Fonte: ' + v.fonte + '.' : '') }));

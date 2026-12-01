@@ -225,11 +225,60 @@
     { id: 'tr-benessere', semplice: 'Prenderti cura della tua salute e gestire la fatica e lo stress', ufficiale: 'Sviluppare e mantenere il proprio benessere fisico ed emotivo' }
   ];
 
+  // ---------- Costrutti di competenza trasversale della sperimentazione regionale (quadriennali di filiera) ----------
+  // Fonte: Regione Lombardia, Tavolo FFTP, «Ipotesi competenze trasversali – percorsi sperimentali quadriennali IeFP», bozza 5
+  // del 26/06/2025 (Parte II), ripresa nell'incontro di accompagnamento del 14/05/2026. Declina il punto 1.5 delle Indicazioni
+  // (Decreto 12267/2024) e segue il metodo delle SST del Friuli Venezia Giulia: un costrutto per livello EQF, con abilità,
+  // conoscenze, atteggiamenti, indicatori e casistiche di esercizio. È una BOZZA regionale, non un atto pubblicato: quando la
+  // Regione la approva, il testo va riallineato. Per ora non compare nell'interfaccia dello studente (gruppiPer non la usa):
+  // serve alle mappe delle situazioni e al quadro del docente.
+  // A chi si applica: solo alle classi che partecipano alla sperimentazione delle filiere (DM 240/2023); al CFP, nel 2026/27,
+  // la I e la II di Informatica. Non si deduce da indirizzo e anno (le classi coinvolte avanzano ogni anno): è un attributo
+  // della classe, da passare a trasversaliPer. Nei percorsi ordinari 3+1 restano le TRASVERSALI dell'Accordo 2019.
+  // La cittadinanza, qui costrutto trasversale, nel Repertorio è una competenza di base (base3-cittadinanza, base4-cittadinanza):
+  // stesso testo, collocazione diversa.
+  const FONTE_COSTRUTTI = 'Regione Lombardia, Tavolo FFTP, Ipotesi competenze trasversali quadriennali IeFP, bozza 5 del 26/06/2025';
+  function k(id, ambito, eqf, semplice, ufficiale) { return { id: id, ambito: ambito, eqf: eqf, semplice: semplice, ufficiale: ufficiale }; }
+  const COSTRUTTI_TRASVERSALI = {
+    fonte: FONTE_COSTRUTTI,
+    ambiti: [
+      { id: 'comunicazione', titolo: 'Comunicazione e relazione professionale' },
+      { id: 'imparare', titolo: 'Imparare a imparare' },
+      { id: 'task', titolo: 'Task performance – problem solving' },
+      { id: 'team', titolo: 'Interazione professionale – team work' },
+      { id: 'cittadinanza', titolo: 'Cittadinanza' }
+    ],
+    competenze: [
+      k('tf3-comunicazione', 'comunicazione', 3, 'Comunicare sul lavoro adattando modo e parole a chi hai davanti',
+        'Comunicare nell\'ambito delle relazioni professionali e lavorative, adattando le proprie modalità e il registro al contesto e agli obiettivi ed interagendo in modo funzionale attraverso i diversi canali della comunicazione'),
+      k('tf4-comunicazione', 'comunicazione', 4, 'Comunicare con colleghi e responsabili, condividere informazioni e dare e ricevere un riscontro sul lavoro',
+        'Comunicare nell\'ambito delle relazioni professionali e lavorative, rapportandosi in modo generativo, selezionando e condividendo le informazioni in funzione degli obiettivi comuni e delle situazioni, mantenendo un canale aperto di feedback sul lavoro svolto con colleghi e superiori'),
+      k('tf3-imparare', 'imparare', 3, 'Organizzare il tuo modo di imparare e chiedere sostegno quando serve',
+        'Organizzare il proprio apprendimento in una prospettiva di crescita personale e professionale, sulla base delle proprie capacità, individuando e utilizzando forme di orientamento e sostegno, diverse metodologie conoscitive e di sviluppo delle competenze'),
+      k('tf4-imparare', 'imparare', 4, 'Capire che cosa ti serve imparare e trovare le occasioni per farlo',
+        'Gestire il proprio apprendimento e sviluppo professionale, individuando opportunità formative in rapporto alle necessità di incremento del proprio capitale di competenze'),
+      k('tf3-task', 'task', 3, 'Portare a termine un compito rispettando istruzioni, strumenti e tempi',
+        'Svolgere il proprio lavoro/compito in rapporto all\'obiettivo, nel rispetto delle disposizioni, delle strumentazioni, dei tempi dati'),
+      k('tf4-task', 'task', 4, 'Portare a termine un compito anche quando succede un imprevisto, e proporre come migliorare',
+        'Svolgere il proprio lavoro/compito in rapporto all\'obiettivo, fronteggiando situazioni impreviste e contribuendo alla definizione di ipotesi di miglioramento rispetto ai problemi incontrati'),
+      k('tf3-team', 'team', 3, 'Lavorare in gruppo controllando il tuo comportamento e le tue emozioni',
+        'Interagire nell\'ambito e/o nei gruppi di lavoro, gestendo in rapporto al contesto il proprio comportamento e la propria emotività'),
+      k('tf4-team', 'team', 4, 'Collaborare in gruppo per un obiettivo comune, anche nelle situazioni difficili',
+        'Interagire nell\'ambito e/o nei gruppi di lavoro collaborando in funzione dell\'obiettivo comune e gestendo, anche in situazioni sfidanti e/o problematiche, il proprio comportamento professionale'),
+      k('tf3-cittadinanza', 'cittadinanza', 3, 'Conoscere e rispettare diritti e doveri, a scuola, al lavoro e fuori',
+        'Esercitare diritti e doveri nel proprio ambito esperienziale di vita e professionale, nel tessuto sociale e civile locale e nel rispetto dell\'ambiente'),
+      k('tf4-cittadinanza', 'cittadinanza', 4, 'Scegliere come comportarti secondo regole tue, la Costituzione e i valori del mestiere',
+        'Valutare fatti e orientare i propri comportamenti in riferimento ad un proprio codice etico, coerente con i principi della Costituzione e con i valori della comunità professionale di appartenenza, nel rispetto dell\'ambiente e delle diverse identità culturali')
+    ]
+  };
+
   // ---------- Curvatura del profilo nei percorsi quadriennali di filiera ----------
   // DGR 2954/2024, Allegato B, punto 5: nei quadriennali la Figura si curva in un Profilo verso la Figura/Profilo ITS, con competenze
   // tecnico-professionali e culturali declinate dall'istituzione formativa. Il testo NON è normato dalla Regione: va preso dal PFP
   // del CFP (Scheda per la rilevazione delle soluzioni formative, Decreto 17944/2024). Finché non c'è, l'elenco resta vuoto e il
   // catalogo mostra solo la figura nazionale. Forma: { <indirizzo>: { anni: ['anno1', …], profilo: '…', fonte: '…', competenze: [ {id, semplice, ufficiale} ] } }.
+  // Vale solo per le classi che partecipano alla sperimentazione delle filiere (al CFP, nel 2026/27, la I e la II di Informatica):
+  // gruppiPer la mostra solo con opz.filiera. «anni» sono gli anni del percorso di filiera in cui la curvatura è prevista.
   const CURVATURE = {
     informatica: { anni: ['anno1', 'anno2', 'anno3', 'anno4'], profilo: '', fonte: 'PFP del CFP (da inserire)', competenze: [] }
   };
@@ -247,6 +296,7 @@
   // Al IV anno prima le competenze del diploma, poi quelle del III anno (che si continuano a usare).
   // opz.articolazioni = { qualifica: <id gruppo>, diploma: <id gruppo> }: se c'è, degli indirizzi si mostra solo quello scelto.
   // opz.soloTecniche: solo le competenze tecnico-professionali (senza base, trasversali e curvatura).
+  // opz.filiera: la classe partecipa alla sperimentazione delle filiere; solo allora compare la curvatura del profilo.
   // Ogni gruppo ha «area» (tecnica, curvatura, base, trasversale) e «fonte»; «chiuso» = da mostrare chiuso.
   function gruppiPer(indirizzo, anno, opz) {
     const f = FIGURE[indirizzo];
@@ -273,7 +323,7 @@
     }
     if (o.soloTecniche) return out;
     const cv = CURVATURE[indirizzo];
-    if (cv && cv.competenze.length && cv.anni.indexOf(anno) !== -1) {
+    if (o.filiera && cv && cv.competenze.length && cv.anni.indexOf(anno) !== -1) {
       out.push({ id: 'curvatura', titolo: 'Nel tuo percorso di quattro anni', competenze: cv.competenze, area: 'curvatura', fonte: cv.fonte, chiuso: false });
     }
     const base = anno === 'anno4' ? BASE.diploma : BASE.qualifica;
@@ -299,7 +349,17 @@
   });
   BASE.qualifica.competenze.concat(BASE.diploma.competenze, TRASVERSALI).forEach(function (x) { PER_ID[x.id] = x; });
   Object.keys(CURVATURE).forEach(function (ind) { CURVATURE[ind].competenze.forEach(function (x) { PER_ID[x.id] = x; }); });
+  COSTRUTTI_TRASVERSALI.competenze.forEach(function (x) { PER_ID[x.id] = x; });
   function trova(id) { return PER_ID[id] || null; }
+
+  // Le competenze trasversali di riferimento per uno studente. opz.filiera: la classe partecipa alla sperimentazione.
+  // In filiera i costrutti regionali, al III livello EQF fino al terzo anno e al IV al quarto; altrimenti l'Accordo 2019.
+  function trasversaliPer(anno, opz) {
+    if (!(opz && opz.filiera)) return { quadro: 'accordo-2019', fonte: FONTE_TRASVERSALI, competenze: TRASVERSALI };
+    const eqf = anno === 'anno4' ? 4 : 3;
+    return { quadro: 'filiera-rl', fonte: FONTE_COSTRUTTI, eqf: eqf,
+      competenze: COSTRUTTI_TRASVERSALI.competenze.filter(function (x) { return x.eqf === eqf; }) };
+  }
   function esiste(id) { return Object.prototype.hasOwnProperty.call(PER_ID, id); }
 
   // La figura regionale di riferimento: nome, livello europeo (EQF) del titolo e allegato da cui viene. Per documenti e docenti, non per lo studente.
@@ -319,7 +379,7 @@
     return { figura: x.figura, eqf: x.eqf, fonte: x.fonte, titolo: anno === 'anno4' ? 'diploma professionale (IV anno)' : 'qualifica (III anno)', indirizzi: indirizzi };
   }
 
-  const COMPETENZE = { RIVISTO: RIVISTO, FIGURE: FIGURE, BASE: BASE, TRASVERSALI: TRASVERSALI, CURVATURE: CURVATURE, articolazioniPer: articolazioniPer, gruppiPer: gruppiPer, figuraPer: figuraPer, infoPer: infoPer, trova: trova, esiste: esiste };
+  const COMPETENZE = { RIVISTO: RIVISTO, FIGURE: FIGURE, BASE: BASE, TRASVERSALI: TRASVERSALI, COSTRUTTI_TRASVERSALI: COSTRUTTI_TRASVERSALI, trasversaliPer: trasversaliPer, CURVATURE: CURVATURE, articolazioniPer: articolazioniPer, gruppiPer: gruppiPer, figuraPer: figuraPer, infoPer: infoPer, trova: trova, esiste: esiste };
   if (typeof module !== 'undefined' && module.exports) module.exports = COMPETENZE;
   else radice.BC_COMPETENZE = COMPETENZE;
 })(typeof window !== 'undefined' ? window : globalThis);

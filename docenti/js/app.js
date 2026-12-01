@@ -197,7 +197,7 @@
         classi.length ? h('ul', { class: 'classi' }, classi.map(function (c) {
           return h('li', null, h('a', { class: 'classe-carta', href: '#/classe/' + c.id },
             h('span', { class: 'classe-carta__nome', text: c.nome }),
-            h('span', { class: 'meta', text: [INDIRIZZI[c.indirizzo] || '', ANNI[c.anno] || '', c.anno_scolastico].filter(Boolean).join(' · ') }),
+            h('span', { class: 'meta', text: [INDIRIZZI[c.indirizzo] || '', ANNI[c.anno] || '', c.anno_scolastico, c.filiera ? 'Filiera' : ''].filter(Boolean).join(' · ') }),
             h('span', { class: 'classe-carta__n', text: c.studenti === 1 ? '1 studente' : c.studenti + ' studenti' })));
         })) : h('p', { class: 'vuoto', text: 'Non c\'è ancora nessuna classe. Creane una per aggiungere gli studenti.' })
       ]);
@@ -211,19 +211,22 @@
     const ind = h('select', { id: 'c-ind' }, opz(INDIRIZZI, c ? c.indirizzo : ''));
     const anno = h('select', { id: 'c-anno' }, opz(ANNI, c ? c.anno : 1));
     const sco = h('input', { id: 'c-sco', type: 'text', maxlength: '9', value: c ? c.anno_scolastico : D.annoScolastico() });
+    const fil = h('input', { id: 'c-fil', type: 'checkbox', checked: !!(c && c.filiera) });
     const err = h('p', { class: 'accesso__errore accesso__errore--chiaro', role: 'alert', hidden: true });
     const form = h('form', { class: 'modulo', novalidate: '' },
       h('div', { class: 'campo' }, h('label', { for: 'c-nome', text: 'Nome della classe' }), nome),
       h('div', { class: 'campo' }, h('label', { for: 'c-ind', text: 'Indirizzo' }), ind),
       h('div', { class: 'campo' }, h('label', { for: 'c-anno', text: 'Anno di corso' }), anno),
-      h('div', { class: 'campo' }, h('label', { for: 'c-sco', text: 'Anno scolastico' }), sco), err,
+      h('div', { class: 'campo' }, h('label', { for: 'c-sco', text: 'Anno scolastico' }), sco),
+      h('label', { class: 'scelta', for: 'c-fil' }, fil, h('span', { text: 'Partecipa alla sperimentazione della filiera quadriennale' })),
+      h('p', { class: 'meta', text: 'Nel 2026/27: Informatica, prima e seconda. Le altre classi seguono il percorso ordinario 3+1.' }), err,
       h('div', { class: 'dialogo__azioni' }, h('button', { type: 'submit', class: 'pulsante' }, c ? 'Salva' : 'Crea la classe'),
         h('button', { type: 'button', class: 'pulsante pulsante--testo', onclick: function () { d.close(); } }, 'Annulla')));
     const d = finestra(c ? 'Modifica la classe' : 'Nuova classe', form);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!nome.value.trim()) { err.hidden = false; err.textContent = 'Scrivi il nome della classe.'; return; }
-      const corpo = { nome: nome.value.trim(), indirizzo: ind.value, anno: Number(anno.value), annoScolastico: sco.value.trim() };
+      const corpo = { nome: nome.value.trim(), indirizzo: ind.value, anno: Number(anno.value), annoScolastico: sco.value.trim(), filiera: fil.checked };
       (c ? api('PATCH', 'classi/' + c.id, corpo) : api('POST', 'classi', corpo)).then(function (r) {
         if (!controlla(r)) return;
         if (r.stato !== 200) { err.hidden = false; err.textContent = 'Non è stato salvato.'; return; }

@@ -146,7 +146,7 @@ function creaApi(db, opzioni) {
     togliSessioniDi: db.prepare('DELETE FROM sessioni WHERE tipo = ? AND utente_id = ?'),
     nuovaSessione: db.prepare('INSERT INTO sessioni (impronta, tipo, utente_id, metodo, versione_codice, dispositivo, creata, ultimo_uso, scade, inattivita_s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
     scadute: db.prepare('DELETE FROM sessioni WHERE scade < ?'),
-    studente: db.prepare('SELECT s.*, c.nome AS classe, c.indirizzo, c.anno, c.anno_scolastico FROM studenti s LEFT JOIN classi c ON c.id = s.classe_id WHERE s.id = ?'),
+    studente: db.prepare('SELECT s.*, c.nome AS classe, c.indirizzo, c.anno, c.anno_scolastico, c.filiera FROM studenti s LEFT JOIN classi c ON c.id = s.classe_id WHERE s.id = ?'),
     studenteDaCodice: db.prepare('SELECT * FROM studenti WHERE codice = ? AND attivo = 1'),
     studenteDaQr: db.prepare('SELECT * FROM studenti WHERE codice_qr = ? AND attivo = 1'),
     docente: db.prepare('SELECT * FROM docenti WHERE id = ?'),
@@ -164,7 +164,7 @@ function creaApi(db, opzioni) {
     registra: db.prepare('INSERT INTO letture (docente_id, studente_id, tipo, azione, quando) VALUES (?, ?, ?, ?, ?)'),
     classi: db.prepare('SELECT c.*, (SELECT COUNT(*) FROM studenti s WHERE s.classe_id = c.id AND s.attivo = 1) AS studenti FROM classi c ORDER BY c.anno_scolastico DESC, c.nome'),
     classe: db.prepare('SELECT * FROM classi WHERE id = ?'),
-    nuovaClasse: db.prepare('INSERT INTO classi (nome, indirizzo, anno, anno_scolastico, creata) VALUES (?, ?, ?, ?, ?)'),
+    nuovaClasse: db.prepare('INSERT INTO classi (nome, indirizzo, anno, anno_scolastico, filiera, creata) VALUES (?, ?, ?, ?, ?, ?)'),
     studentiDiClasse: db.prepare(`SELECT s.id, s.nome, s.cognome, s.codice, s.codice_qr, s.attivo,
         (SELECT MAX(ultimo_uso) FROM sessioni x WHERE x.tipo = 'studente' AND x.utente_id = s.id) AS ultimo_accesso,
         (SELECT COUNT(*) FROM sessioni x WHERE x.tipo = 'studente' AND x.utente_id = s.id AND x.scade > ?) AS dispositivi
@@ -176,7 +176,7 @@ function creaApi(db, opzioni) {
     docenti: db.prepare('SELECT id, email, nome, admin, attivo, creato, deve_cambiare FROM docenti ORDER BY nome'),
     docentePassword: db.prepare('UPDATE docenti SET password = ?, deve_cambiare = 1 WHERE id = ?'),
     docenteAttivo: db.prepare('UPDATE docenti SET attivo = ? WHERE id = ?'),
-    modificaClasse: db.prepare('UPDATE classi SET nome = ?, indirizzo = ?, anno = ?, anno_scolastico = ? WHERE id = ?'),
+    modificaClasse: db.prepare('UPDATE classi SET nome = ?, indirizzo = ?, anno = ?, anno_scolastico = ?, filiera = ? WHERE id = ?'),
     studentiRiepilogo: db.prepare(`SELECT s.id, s.nome, s.cognome, s.attivo,
         (SELECT MAX(ultimo_uso) FROM sessioni x WHERE x.tipo = 'studente' AND x.utente_id = s.id) AS ultimo_accesso,
         (SELECT COUNT(*) FROM sessioni x WHERE x.tipo = 'studente' AND x.utente_id = s.id AND x.scade > ?) AS dispositivi
@@ -249,7 +249,7 @@ function creaApi(db, opzioni) {
   }
 
   function profiloStudente(u) {
-    return { tipo: 'studente', id: u.id, nome: u.nome, cognome: u.cognome, classe: u.classe || '', indirizzo: u.indirizzo || '', anno: u.anno || 0, annoScolastico: u.anno_scolastico || '' };
+    return { tipo: 'studente', id: u.id, nome: u.nome, cognome: u.cognome, classe: u.classe || '', indirizzo: u.indirizzo || '', anno: u.anno || 0, annoScolastico: u.anno_scolastico || '', filiera: !!u.filiera };
   }
   function profiloDocente(u) { return { tipo: 'docente', id: u.id, nome: u.nome, email: u.email, admin: !!u.admin, cambiaPassword: !!u.deve_cambiare }; }
 
@@ -675,15 +675,15 @@ function creaApi(db, opzioni) {
     });
     return { regionali: b.regionali, risposte: out };
   }
-  function elencoCompetenze(indirizzo, anno, extra) {
+  function elencoCompetenze(indirizzo, anno, extra, filiera) {
     const profilo = { indirizzo: indirizzo || '', anno: anno >= 1 && anno <= 4 ? 'anno' + anno : '' };
-    return BILANCIO.regionaliPer({ profilo: profilo, regionali: extra || {} });
+    return BILANCIO.regionaliPer({ profilo: profilo, regionali: extra || {} }, { filiera: !!filiera });
   }
   const vistaCompetenza = function (x) { return { id: x.id, semplice: x.semplice, ufficiale: x.ufficiale, gruppo: x.gruppoTitolo }; };
   rotta('GET', '/api/classi/:id/competenze', serveDocente, function (c, p) {
     const cl = q.classe.get(intero(p.id));
     if (!cl) return [404, { ok: false, errore: 'classe' }];
-    const elenco = elencoCompetenze(cl.indirizzo, cl.anno);
+    const elenco = elencoCompetenze(cl.indirizzo, cl.anno, null, cl.filiera);
     const info = COMPETENZE.infoPer(cl.indirizzo, cl.anno === 4 ? 'anno4' : 'anno3');
     const studenti = q.studentiRiepilogo.all(adesso(), cl.id).filter(function (s) { return s.attivo; }).map(function (s) {
       return { id: s.id, nome: s.nome, cognome: s.cognome, risposte: competenzeDiStudente(s.id, elenco).risposte };
@@ -695,7 +695,7 @@ function creaApi(db, opzioni) {
     if (!s) return [404, { ok: false, errore: 'studente' }];
     const lb = q.documento.get(s.id, 'bilancio');
     const extra = lb ? BILANCIO.normalizza(JSON.parse(lb.dati)).regionali : {};
-    const elenco = elencoCompetenze(s.indirizzo, s.anno, extra);
+    const elenco = elencoCompetenze(s.indirizzo, s.anno, extra, s.filiera);
     return [200, { ok: true, livelli: livelliDelCatalogo(), competenze: elenco.map(vistaCompetenza), risposte: competenzeDiStudente(s.id, elenco).risposte }];
   });
   rotta('PATCH', '/api/classi/:id', serveDocente, function (c, p) {
@@ -706,7 +706,7 @@ function creaApi(db, opzioni) {
     if (!nome) return [400, { ok: false, errore: 'nome' }];
     const indirizzo = b.indirizzo === undefined ? cl.indirizzo : (INDIRIZZI.indexOf(b.indirizzo) !== -1 ? b.indirizzo : '');
     const anno = b.anno === undefined ? cl.anno : ([1, 2, 3, 4].indexOf(b.anno) !== -1 ? b.anno : 0);
-    q.modificaClasse.run(nome, indirizzo, anno, b.annoScolastico === undefined ? cl.anno_scolastico : testo(b.annoScolastico, 9), cl.id);
+    q.modificaClasse.run(nome, indirizzo, anno, b.annoScolastico === undefined ? cl.anno_scolastico : testo(b.annoScolastico, 9), b.filiera === undefined ? cl.filiera : (b.filiera === true ? 1 : 0), cl.id);
     return [200, { ok: true }];
   });
   // La scheda di uno studente (senza i codici): per l'intestazione della sua pagina nel pannello.
@@ -716,7 +716,7 @@ function creaApi(db, opzioni) {
     const sess = q.studentiRiepilogo.all(adesso(), s.classe_id).find(function (x) { return x.id === s.id; });
     const t = q.fotoTotali.get(s.id); const f = q.allegatiTotali.get(s.id);
     return [200, { ok: true, studente: { id: s.id, nome: s.nome, cognome: s.cognome, attivo: !!s.attivo, classeId: s.classe_id, classe: s.classe || '', indirizzo: s.indirizzo || '', anno: s.anno || 0,
-      annoScolastico: s.anno_scolastico || '', ultimoAccesso: sess ? sess.ultimo_accesso || '' : '', dispositivi: sess ? sess.dispositivi : 0, foto: t.n, file: f.n, byte: t.byte + f.byte },
+      annoScolastico: s.anno_scolastico || '', filiera: !!s.filiera, ultimoAccesso: sess ? sess.ultimo_accesso || '' : '', dispositivi: sess ? sess.dispositivi : 0, foto: t.n, file: f.n, byte: t.byte + f.byte },
       percorsi: percorsiDi(s.id) }];
   });
   rotta('GET', '/api/classi', serveDocente, function () {
@@ -728,7 +728,7 @@ function creaApi(db, opzioni) {
     const indirizzo = INDIRIZZI.indexOf(b.indirizzo) !== -1 ? b.indirizzo : '';
     const anno = [1, 2, 3, 4].indexOf(b.anno) !== -1 ? b.anno : 0;
     if (!nome) return [400, { ok: false, errore: 'nome' }];
-    const r = q.nuovaClasse.run(nome, indirizzo, anno, testo(b.annoScolastico, 9), adesso());
+    const r = q.nuovaClasse.run(nome, indirizzo, anno, testo(b.annoScolastico, 9), b.filiera === true ? 1 : 0, adesso());
     return [200, { ok: true, id: Number(r.lastInsertRowid) }];
   });
   rotta('GET', '/api/classi/:id/studenti', serveDocente, function (c, p) {

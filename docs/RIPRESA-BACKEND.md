@@ -99,7 +99,7 @@ Non tocca Apache, systemd, pacchetti o porte. Si può rieseguire (non rifà quel
 | `backup.js` | copia notturna in `/var/lib/portale/backup/portale-AAAA-MM-GG.sqlite`, tiene 7 giornaliere, 4 settimanali (domenica), 12 mensili (giorno 1) |
 | `amministra.js` | dal terminale: `crea-docente EMAIL "NOME" [--admin]` (stampa la password provvisoria), `reimposta-password`, `disattiva-docente`, `elenco-docenti`, `stato` |
 
-**Tabelle** (migrazioni 1-3): `registro`, `classi`, `studenti` (codice e codice QR in chiaro per ristampare i cartellini, `versione_codice`, `attivo`, `cartella_rete`), `docenti`, `sessioni` (solo l'impronta SHA-256 del token), `documenti` (uno per studente e tipo, con `rev`), `revisioni` (con autore), `letture` (registro delle letture e modifiche dei docenti), `impostazioni`.
+**Tabelle** (migrazioni 1-3): `registro`, `classi` (con `filiera`, migrazione 8: la classe partecipa alla sperimentazione delle filiere), `studenti` (codice e codice QR in chiaro per ristampare i cartellini, `versione_codice`, `attivo`, `cartella_rete`), `docenti`, `sessioni` (solo l'impronta SHA-256 del token), `documenti` (uno per studente e tipo, con `rev`), `revisioni` (con autore), `letture` (registro delle letture e modifiche dei docenti), `impostazioni`.
 
 **Richieste dell'API**
 
@@ -113,7 +113,7 @@ Non tocca Apache, systemd, pacchetti o porte. Si può rieseguire (non rifà quel
 | `GET /api/documenti` | studente | elenco dei suoi documenti con revisione |
 | `GET/PUT /api/documenti/:tipo` | studente | legge / salva `{base, dati}` |
 | `GET /api/documenti/:tipo/revisioni[/:rev]` | studente | cronologia e versioni precedenti |
-| `GET/POST /api/classi` | docente | elenco e creazione delle classi |
+| `GET/POST /api/classi` | docente | elenco e creazione delle classi (anche `filiera: true`) |
 | `GET/POST /api/classi/:id/studenti` | docente | studenti con codice stampato, QR, ultimo accesso, dispositivi; aggiunta da `{studenti: [{nome, cognome}]}` |
 | `PATCH /api/studenti/:id` | docente | nome, cognome, classe, attivo |
 | `POST /api/studenti/:id/rigenera` | docente | nuovi codici, i vecchi non valgono, tutte le sessioni chiuse |

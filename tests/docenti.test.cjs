@@ -86,3 +86,14 @@ test('competenze: come si dice il livello e il CSV con una colonna per competenz
   assert.ok(righe[2].startsWith('\'=CMD();Luca;3ELE;non ancora'), righe[2]);
   assert.equal(D.nomeFileCsv({ nome: '3ELE' }, '2026-11-27', 'competenze'), 'competenze-3ele-2026-11-27.csv');
 });
+
+test('filiera: il pannello la manda al server e il portale studente la passa al catalogo', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const pannello = fs.readFileSync(path.join(__dirname, '../docenti/js/app.js'), 'utf8');
+  assert.match(pannello, /filiera: fil\.checked/);
+  const portale = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
+  assert.match(portale, /function opzioniClasse\(\)/);
+  ['regionaliPer(stato, opzioniClasse())', 'componiBilancio(stato, portfolioGrezzo(), opzioniClasse())', 'riferimentiRegionali(stato, opzioniClasse())']
+    .forEach((chiamata) => assert.ok(portale.includes(chiamata), chiamata));
+});

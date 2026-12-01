@@ -53,8 +53,17 @@ Vanno usate in un indice separato da quello delle mappe tecniche: una stessa att
 - il grado, che vale 1 per tutte perché il documento non le ordina per complessità;
 - testi per lo studente e lessico.
 
+## Il campo «filiera» sulla classe
+
+Fatto il 1° dicembre 2026.
+
+- **Server:** migrazione 8, colonna `classi.filiera` (0 o 1, di default 0). Si imposta solo con un vero `true` in `POST /api/classi` e `PATCH /api/classi/:id`; una modifica che non nomina il campo non lo cambia.
+- **Pannello docenti:** casella «Partecipa alla sperimentazione della filiera quadriennale» nel modulo della classe; nell'elenco le classi in sperimentazione portano l'etichetta «Filiera». Il docente la aggiorna ogni settembre, insieme all'anno di corso.
+- **Profilo dello studente:** `filiera` (booleano) in `profilo` di `/api/io` e dell'accesso; il portale lo legge da `BC_ARCHIVIO.sessione().profilo` in `opzioniClasse()` e lo passa a `regionaliPer`, `componiBilancio` e `riferimentiRegionali`. Senza accesso al server non c'è classe: valgono i percorsi ordinari 3+1.
+- **Vista docenti sulle competenze:** gli endpoint `/api/classi/:id/competenze` e `/api/studenti/:id/competenze` usano lo stesso flag, così il docente vede l'elenco che vede lo studente.
+
 ## Prossimi passi
 
-1. **Classe in sperimentazione.** Un campo `filiera` nella tabella `classi` del server, impostato dal pannello docenti, e passato al portale dello studente. Solo dopo i costrutti e la curvatura compaiono nell'interfaccia.
+1. **Costrutti nell'interfaccia dello studente.** Il campo `filiera` sulla classe c'è (vedi sotto) e arriva al portale, ma oggi lo usa solo la curvatura, che ha l'elenco vuoto. `C.trasversaliPer` non è ancora chiamata dalle schermate: va collegata quando le casistiche regionali saranno complete e la mappa del team work III sarà confermata dai docenti.
 2. **Altre mappe**, man mano che la Regione completa le casistiche: team work IV e cittadinanza (manca l'aggancio degli indicatori), poi comunicazione e task performance; imparare a imparare per ultimo.
 3. **SEA.** Nessun documento regionale disponibile. Nel frattempo l'osservazione del docente può registrare la forma di accertamento secondo il Quadro 4 della Scheda di correlazione (Decreto 17944/2024).

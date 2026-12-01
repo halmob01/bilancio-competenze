@@ -84,6 +84,22 @@ test('curvatura: solo per le classi in sperimentazione di filiera, non per indir
   } finally { cv.competenze.length = 0; prima.forEach((x) => cv.competenze.push(x)); }
 });
 
+test('curvatura nel bilancio: regionaliPer la mostra solo con l\'opzione della classe', () => {
+  const cv = C.CURVATURE.informatica;
+  const prima = cv.competenze.slice();
+  cv.competenze.push({ id: 'cv-prova', semplice: 'Prova', ufficiale: 'Prova' });
+  try {
+    const s = L.statoVuoto();
+    s.profilo = Object.assign(s.profilo, { indirizzo: 'informatica', anno: 'anno1' });
+    assert.ok(!L.regionaliPer(s).some((x) => x.id === 'cv-prova'), 'senza opzioni: percorso ordinario');
+    assert.ok(!L.regionaliPer(s, { filiera: false }).some((x) => x.id === 'cv-prova'));
+    assert.ok(L.regionaliPer(s, { filiera: true }).some((x) => x.id === 'cv-prova'));
+    s.regionali['cv-prova'] = { livello: 'con_aiuto', nota: '' };
+    assert.ok(L.riferimentiRegionali(s, { filiera: true }).voci.some((v) => v.id === 'cv-prova'));
+    assert.ok(!L.riferimentiRegionali(s).voci.some((v) => v.id === 'cv-prova'));
+  } finally { cv.competenze.length = 0; prima.forEach((x) => cv.competenze.push(x)); }
+});
+
 test('riferimenti nel dossier: EQF del titolo, non dello studente, e avvertenza sulla certificazione', () => {
   const s = L.statoVuoto();
   s.profilo = Object.assign(s.profilo, { indirizzo: 'informatica', anno: 'anno3' });

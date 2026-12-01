@@ -658,7 +658,8 @@
     const comp = a.competenze.map(C.trova).filter(Boolean);
     const senzaFoto = !a.foto.length && !a.file.length;
     const manca = A.mancanti(a).filter(function (x) { return x !== 'una foto o un file'; });
-    const titolo = A.titolo(a);
+    const breve = A.titolo(a);
+    const titolo = breve.charAt(0).toUpperCase() + breve.slice(1);
     // Le situazioni di lavoro confermate dallo studente nel passo 4.
     const S = window.BC_SST;
     const ind = stato.profilo.indirizzo;
@@ -679,7 +680,7 @@
           h('button', { type: 'button', class: 'pulsante pulsante--secondario pulsante--piccolo', onclick: function () { vai({ modo: 'passo', id: a.id, k: 0 }); } }, 'Aggiungi una foto')) : null,
         h('div', { class: 'scheda-attivita__testo' },
           a.file.length ? h('section', null, h('h3', { class: 'meta occhiello', text: a.file.length === 1 ? 'File' : 'File (' + a.file.length + ')' }), elencoFile(a, false)) : null,
-          pieno(a.fatto) ? (a.fatto.trim() !== titolo ? h('blockquote', { class: 'citazione', text: a.fatto }) : null) : null,
+          pieno(a.fatto) ? (a.fatto.trim() !== breve ? h('blockquote', { class: 'citazione', text: a.fatto }) : null) : null,
           lavori.length ? h('section', null, h('h3', { class: 'meta occhiello', text: 'Il lavoro' }),
             h('ul', { class: 'competenze' }, lavori.map(function (t) { return h('li', { text: t }); }))) : null,
           comp.length ? h('section', null, h('h3', { class: 'meta occhiello', text: 'Che cosa so fare' }),

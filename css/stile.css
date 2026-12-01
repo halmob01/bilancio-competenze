@@ -353,6 +353,7 @@ body:has(.home) .avanzamento { display: none; }
   padding: 12px 16px; border-radius: var(--radius-card);
   font-size: 16px; max-width: var(--measure);
 }
+.ed__dettaglio { scroll-margin-top: 96px; } /* sul telefono la voce aperta si porta sotto la testata */
 .avviso--ok { border-left-color: var(--c-nero); font-weight: 600; margin-bottom: 16px; }
 .avviso > * + * { margin-top: 10px; }
 .nota { font-size: 15px; color: var(--c-testo-2); max-width: var(--measure); }

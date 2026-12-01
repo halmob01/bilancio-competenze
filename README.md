@@ -107,3 +107,8 @@ La PR #31 riporta 167 test superati; non equivale a un collaudo in produzione. L
 - [Identità visiva V4](design.md)
 - [Raccogliere le risposte in un Foglio Google](docs/FOGLIO-GOOGLE.md)
 - [Stato del prototipo e decisioni aperte](docs/STATO-PROTOTIPO.md)
+
+
+## Riuso in altri progetti
+
+[Inventario dei componenti riutilizzabili](docs/COMPONENTI-RIUTILIZZABILI.md): API, funzioni, applicazioni, dipendenze e limiti.

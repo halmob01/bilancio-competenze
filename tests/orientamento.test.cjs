@@ -44,6 +44,9 @@ test('la mappa dipende dal percorso: 3+1 oppure quattro anni (solo Informatica I
   // A ogni fine percorso c'è una domanda da fare ai docenti
   tutte.filter((t) => t.tipo === 'traguardo').forEach((t) => assert.ok(t.domanda, t.id));
   assert.match(O.DOCENTI, /docenti/);
+  // IFTS e ITS (anche dopo la maturità) hanno il link alla pagina della Regione con l'ultimo catalogo
+  assert.deepEqual(tutte.filter((t) => t.catalogo).map((t) => t.id), ['ifts', 'its', 'its-maturita']);
+  tutte.filter((t) => t.catalogo).forEach((t) => assert.match(t.catalogo.url, /^https:\/\/www\.regione\.lombardia\.it\//));
   const quad = O.mappa({ indirizzo: 'informatica', anno: 'anno2' });
   // DGR 2954/2024, All. B, punto 3: anche nel quadriennale di filiera la qualifica al terzo anno è garantita.
   assert.deepEqual(quad.map((t) => t.id), ['anni', 'apprendistato', 'anno3', 'qualifica']);

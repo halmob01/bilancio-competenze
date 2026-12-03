@@ -1079,6 +1079,7 @@ dialog p:empty { display: none; }
 .mappa__tappa--corsia > .mappa__fermata .mappa__corpo { border: 2px dashed var(--c-filetto); border-radius: var(--radius-card); padding: 12px 14px; }
 .mappa__tappa--nota > .mappa__fermata .mappa__corpo { font-size: 16px; }
 .mappa__tappa--nota .mappa__titolo { font-size: 16px; }
+.mappa__catalogo { display: grid; gap: 4px; justify-items: start; margin-top: 2px; }
 .mappa__docenti { display: grid; gap: 4px; margin-top: 4px; padding-left: 12px; border-left: 3px solid var(--c-rosso); }
 .mappa__docenti p { font-size: 16px; line-height: 1.4; }
 .mappa__docenti-titolo { font-weight: 700; color: var(--c-titolo); }

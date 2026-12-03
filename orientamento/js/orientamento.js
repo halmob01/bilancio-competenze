@@ -58,6 +58,12 @@
     { id: 'universita', titolo: 'Università', testo: 'Dopo la maturità mi iscrivo all\'università.' },
     { id: 'nonso', titolo: 'Non lo so ancora', testo: 'Va bene così. Intanto guardo le strade e ne parlo con i docenti.' }
   ];
+  // I cataloghi dei corsi della Regione Lombardia. Si collega la pagina della Regione e non il PDF: il PDF cambia nome ogni anno,
+  // la pagina resta e in fondo ha sempre l'ultimo catalogo (verificato il 3/12/2026: ITS 2026/27; IFTS: «2025-2026» nel testo, «2026_2027» nel nome del file).
+  const CATALOGHI = {
+    ifts: { testo: 'Catalogo IFTS della Regione', url: 'https://www.regione.lombardia.it/istruzione-formazione-e-lavoro/formazione-professionale/percorsi-iefp-its-e-ifts/percorsi-di-istruzione-e-formazione-tecnica-superiore-%28ifts%29' },
+    its: { testo: 'Catalogo ITS della Regione', url: 'https://www.regione.lombardia.it/istruzione-formazione-e-lavoro/formazione-professionale/percorsi-iefp-its-e-ifts/ser-26082024-its-ifl' }
+  };
   // Alla fine di ogni percorso (e sulla corsia dell'apprendistato) la mappa ricorda a chi chiedere.
   const DOCENTI = 'Hai dubbi? Parlane con i docenti.';
 
@@ -152,7 +158,7 @@
   // 'meta' (dove si arriva: lavoro, università), 'nota' (un avviso sulla linea).
   // «strada»: l'id della strada che lo studente può segnare lì. «qui»: la fermata in cui si trova. «domanda»: un esempio da chiedere ai docenti.
   function fermata(id, tipo, titolo, testoF, o) {
-    const n = { id: id, tipo: tipo, titolo: titolo, testo: testoF, qui: false, strada: '', domanda: '', rami: [] };
+    const n = { id: id, tipo: tipo, titolo: titolo, testo: testoF, qui: false, strada: '', domanda: '', catalogo: null, rami: [] };
     Object.keys(o || {}).forEach(function (k) { n[k] = o[k]; });
     return n;
   }
@@ -164,13 +170,13 @@
     // Legge 99/2022, art. 1 c. 2: all'ITS con la maturità, oppure con il diploma professionale insieme al certificato IFTS.
     const dopoMaturita = [
       ramo('r-universita', 'Università', [fermata('universita', 'meta', 'Università', 'Con la maturità puoi iscriverti all\'università.', { strada: 'universita' })]),
-      ramo('r-its-maturita', 'ITS Academy', [fermata('its-maturita', 'meta', 'ITS Academy', 'Con la maturità entri all\'ITS senza fare l\'IFTS.', { strada: 'its' })])
+      ramo('r-its-maturita', 'ITS Academy', [fermata('its-maturita', 'meta', 'ITS Academy', 'Con la maturità entri all\'ITS senza fare l\'IFTS.', { strada: 'its', catalogo: CATALOGHI.its })])
     ];
     const dopoDiploma = [
       ramo('r-lavoro4', 'Lavoro', [fermata('lavoro4', 'meta', 'Lavoro', 'Cerchi lavoro con il diploma professionale.', { strada: 'lavoro4' })]),
       ramo('r-ifts', 'IFTS, poi ITS Academy', [
-        fermata('ifts', 'traguardo', 'Corso IFTS', 'Un anno di corso tecnico. Ricevi un certificato di specializzazione tecnica.', { strada: 'ifts', domanda: 'Quali corsi IFTS ci sono per il mio settore?' }),
-        fermata('its', 'traguardo', 'ITS Academy', 'Due o tre anni di alta formazione tecnica, con molte ore in azienda. Con il diploma professionale ci entri dopo l\'IFTS.', { strada: 'its', domanda: 'Quali ITS Academy ci sono per il mio settore?' }),
+        fermata('ifts', 'traguardo', 'Corso IFTS', 'Un anno di corso tecnico. Ricevi un certificato di specializzazione tecnica.', { strada: 'ifts', domanda: 'Quali corsi IFTS ci sono per il mio settore?', catalogo: CATALOGHI.ifts }),
+        fermata('its', 'traguardo', 'ITS Academy', 'Due o tre anni di alta formazione tecnica, con molte ore in azienda. Con il diploma professionale ci entri dopo l\'IFTS.', { strada: 'its', domanda: 'Quali ITS Academy ci sono per il mio settore?', catalogo: CATALOGHI.its }),
         // Da verificare (docs/FILIERA.md, punto 5): l'iscrizione all'università richiede il diploma di scuola secondaria superiore.
         fermata('its-universita', 'nota', 'E l\'università?', 'Per iscriverti all\'università serve la maturità. Se ce l\'hai, l\'università può riconoscerti dei crediti dell\'ITS. Chiedi ai docenti.')
       ]),
@@ -288,7 +294,7 @@
     INDIRIZZI: INDIRIZZI, ANNI: ANNI, STRADE: STRADE, PASSI: PASSI, PASSI_ENTRATA: PASSI_ENTRATA, PASSI_USCITA: PASSI_USCITA, PARTI: PARTI,
     RACCONTO: RACCONTO, MEDIE: MEDIE, MAX_TESTO: MAX_TESTO, importaDalBilancio: importaDalBilancio, componiTesto: componiTesto, fraseStrade: fraseStrade, PERCORSO_QUADRIENNALE: PERCORSO_QUADRIENNALE,
     statoVuoto: statoVuoto, passoVuoto: passoVuoto, normalizza: normalizza, pieno: pieno,
-    eQuadriennale: eQuadriennale, mappa: mappa, fermate: fermate, DOCENTI: DOCENTI, note: note, stradeDisponibili: stradeDisponibili, strada: strada,
+    eQuadriennale: eQuadriennale, mappa: mappa, fermate: fermate, DOCENTI: DOCENTI, CATALOGHI: CATALOGHI, note: note, stradeDisponibili: stradeDisponibili, strada: strada,
     statoPasso: statoPasso, avanzamento: avanzamento, promemoria: promemoria
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ORIENTAMENTO;

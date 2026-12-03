@@ -332,6 +332,9 @@
             n.qui ? h('span', { class: 'strada__qui', text: 'Sei qui' }) : null,
             segnata && !scegli ? h('span', { class: 'mappa__segnata', text: 'Ti interessa' }) : null),
           h('p', { text: n.testo }),
+          n.catalogo ? h('p', { class: 'mappa__catalogo' },
+            h('a', { class: 'pulsante pulsante--secondario pulsante--piccolo', href: n.catalogo.url, target: '_blank', rel: 'noopener noreferrer' }, n.catalogo.testo),
+            h('span', { class: 'meta', text: 'Si apre il sito della Regione Lombardia. Il catalogo più recente è in fondo alla pagina.' })) : null,
           n.tipo === 'traguardo' || n.tipo === 'corsia' ? chiediDocenti(n) : null,
           scegli && n.strada ? bottoneScelta(n, segnata) : null)),
       n.rami.length ? h('ul', { class: 'mappa__rami', 'aria-label': 'Le strade dopo «' + n.titolo + '»' }, n.rami.map(function (r) {

@@ -44,6 +44,8 @@ test('la mappa dipende dal percorso: 3+1 oppure quattro anni (solo Informatica I
   // A ogni fine percorso c'è una domanda da fare ai docenti
   tutte.filter((t) => t.tipo === 'traguardo').forEach((t) => assert.ok(t.domanda, t.id));
   assert.match(O.DOCENTI, /docenti/);
+  // Nello schema su schermo largo ogni fermata ha un nome corto
+  tutte.forEach((t) => assert.ok(t.breve && t.breve.length <= 22, 'nome corto: ' + t.id));
   // IFTS e ITS (anche dopo la maturità) hanno il link alla pagina della Regione con l'ultimo catalogo
   assert.deepEqual(tutte.filter((t) => t.catalogo).map((t) => t.id), ['ifts', 'its', 'its-maturita']);
   tutte.filter((t) => t.catalogo).forEach((t) => assert.match(t.catalogo.url, /^https:\/\/www\.regione\.lombardia\.it\//));

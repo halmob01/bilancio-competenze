@@ -1090,6 +1090,49 @@ dialog p:empty { display: none; }
 .mappa__ramo:last-child::before { bottom: auto; height: 19px; }
 .mappa__ramo::after { content: ""; position: absolute; left: var(--x); top: 14px; width: calc(34px - var(--x)); height: var(--cerchio-t); background: var(--c-rosso); }
 .mappa__cartello { display: inline-block; margin: 0 0 12px; padding: 6px 12px; border-radius: 4px; background: var(--c-rosso); color: var(--c-bianco); font-size: 15px; font-weight: 700; line-height: 1.4; }
+/* Lo schema della mappa su schermo largo: la linea scende lungo un asse a sinistra, le fermate hanno il nome a destra dell'anello,
+   i rami partono con un tratto orizzontale verso destra (il primo ramo continua dritto sotto). Ogni fermata è un pulsante che apre la finestra. */
+.colonna-risposta:has(.schema) { max-width: none; }
+.schema { --asse: 14px; --tratto: var(--cerchio-t); background: var(--c-bianco); border-radius: var(--radius-card); padding: 20px 0 28px; overflow-x: auto; }
+.schema__aiuto { margin: 0 0 18px; }
+.schema__linea, .schema__rami { list-style: none; margin: 0; padding: 0; }
+.schema__tappa { position: relative; }
+.schema__fermata { position: relative; padding-bottom: 14px; }
+.schema__fermata::before { content: ""; position: absolute; left: calc(var(--asse) - var(--tratto) / 2); top: 0; bottom: 0; width: var(--tratto); background: var(--c-rosso); }
+.schema > .schema__linea > .schema__tappa:first-child > .schema__fermata::before { top: 14px; }
+.schema__tappa:last-child:not(.schema__tappa--bivio) > .schema__fermata { padding-bottom: 0; }
+.schema__tappa:last-child:not(.schema__tappa--bivio) > .schema__fermata::before { bottom: auto; height: 14px; }
+.schema__nodo { position: relative; display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 0 8px 0 0; border: 0; border-radius: 6px;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.schema__nodo:hover .schema__nome { color: var(--c-rosso); text-decoration: underline; text-underline-offset: 3px; }
+.schema__segno { flex: none; position: relative; z-index: 1; box-sizing: border-box; width: var(--cerchio-d); height: var(--cerchio-d);
+  margin: 4px 0 0 calc(var(--asse) - var(--cerchio-d) / 2); border: var(--cerchio-t) solid var(--c-rosso); border-radius: 50%; background: var(--c-bianco); }
+.schema__tappa--traguardo > .schema__fermata .schema__segno { width: 28px; height: 28px; margin: 0 0 0 calc(var(--asse) - 14px); }
+.schema__tappa--meta > .schema__fermata .schema__segno { border-color: var(--c-titolo); }
+.schema__tappa--nota > .schema__fermata .schema__segno { width: 12px; height: 12px; margin: 8px 4px 0 calc(var(--asse) - 6px); border-width: 3px; border-color: var(--c-filetto); }
+.schema__tappa--segnata > .schema__fermata .schema__segno { background: var(--c-rosso); }
+.schema__tappa--qui > .schema__fermata .schema__segno { background: var(--c-rosso); box-shadow: 0 0 0 4px var(--c-rosato); }
+.schema__testo { display: grid; justify-items: start; gap: 2px; padding-top: 2px; max-width: 114px; }
+.schema__nome { font-size: 16px; font-weight: 800; line-height: 1.25; color: var(--c-titolo); }
+.schema__tappa--nota .schema__nome { font-size: 14px; font-weight: 600; }
+.schema__tipo { font-size: 13px; line-height: 1.3; color: var(--c-testo); }
+.schema__testo .strada__qui, .schema__testo .mappa__segnata { font-size: 11px; padding: 1px 6px; }
+/* L'apprendistato: una corsia accanto alla linea, collegata con un tratto tratteggiato. */
+.schema__tappa--corsia .schema__nodo { margin-left: 48px; padding: 8px 12px 8px 8px; border: 2px dashed var(--c-filetto); border-radius: var(--radius-card); }
+.schema__tappa--corsia .schema__segno { margin-left: 0; border-color: var(--c-titolo); }
+.schema__tappa--corsia .schema__testo { max-width: 170px; }
+.schema__tappa--corsia > .schema__fermata::after { content: ""; position: absolute; left: var(--asse); top: 22px; width: calc(48px - var(--asse)); border-top: 2px dashed var(--c-filetto); }
+.schema__rami { display: flex; align-items: flex-start; }
+.schema__ramo { position: relative; min-width: 144px; padding: 34px 12px 0 0; }
+.schema__ramo:last-child { padding-right: 0; }
+.schema__ramo::before { content: ""; position: absolute; top: 0; left: calc(var(--asse) - var(--tratto) / 2); right: 0; height: var(--tratto); background: var(--c-rosso); }
+.schema__ramo:not(:first-child)::before { left: 0; }
+.schema__ramo:last-child::before { right: auto; width: calc(var(--asse) + var(--tratto) / 2); }
+.schema__ramo:first-child:last-child::before { display: none; }
+.schema__ramo::after { content: ""; position: absolute; top: 0; left: calc(var(--asse) - var(--tratto) / 2); width: var(--tratto); height: 34px; background: var(--c-rosso); }
+.schema__cartello { position: absolute; top: 10px; left: calc(var(--asse) + 12px); font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--c-rosso); white-space: nowrap; }
+.dialogo-fermata { width: min(560px, calc(100vw - 32px)); }
+.mappa__corpo--finestra h2.mappa__titolo { font-size: 24px; margin: 0; }
 .strada__qui { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-rosso); background: var(--c-rosato); padding: 2px 8px; border-radius: 4px; }
 .note-strada { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 8px; }
 

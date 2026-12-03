@@ -156,12 +156,15 @@
   // La mappa è una linea della metropolitana: una lista di fermate; una fermata può aprirsi in «rami», ognuno con le sue fermate.
   // tipo: 'anno' (un anno di scuola), 'corsia' (l'apprendistato, parallelo agli anni), 'traguardo' (fine di un percorso: un titolo),
   // 'meta' (dove si arriva: lavoro, università), 'nota' (un avviso sulla linea).
-  // «strada»: l'id della strada che lo studente può segnare lì. «qui»: la fermata in cui si trova. «domanda»: un esempio da chiedere ai docenti.
+  // «strada»: l'id della strada che lo studente può segnare lì. «qui»: la fermata in cui si trova. «domanda»: un esempio da chiedere ai docenti. «breve»: il nome nello schema.
   function fermata(id, tipo, titolo, testoF, o) {
-    const n = { id: id, tipo: tipo, titolo: titolo, testo: testoF, qui: false, strada: '', domanda: '', catalogo: null, rami: [] };
+    const n = { id: id, tipo: tipo, titolo: titolo, breve: BREVE[id] || titolo, testo: testoF, qui: false, strada: '', domanda: '', catalogo: null, rami: [] };
     Object.keys(o || {}).forEach(function (k) { n[k] = o[k]; });
     return n;
   }
+  // Il nome corto della fermata, per lo schema su schermo largo.
+  const BREVE = { anni: '1° e 2° anno', apprendistato: 'Apprendistato', qualifica: 'Qualifica', diploma: 'Diploma professionale', lavoro4: 'Lavoro',
+    'its-universita': 'E l\'università?', quinto: 'Quinto anno', 'its-maturita': 'ITS Academy' };
   function ramo(id, titolo, tappe) { return { id: id, titolo: titolo, tappe: tappe }; }
 
   function mappa(profilo) {

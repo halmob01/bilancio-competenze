@@ -91,6 +91,11 @@
     timerSalva = setTimeout(scriviArchivio, 500);
     aggiornaIndice();
   }
+  $('chiudi-fermata').addEventListener('click', function () { $('dialogo-fermata').close(); });
+  $('dialogo-fermata').addEventListener('close', function () {
+    const id = fermataAperta && fermataAperta.id; fermataAperta = null;
+    if (id && $('schema-' + id)) $('schema-' + id).focus();
+  });
   window.addEventListener('pagehide', function () { if (timerSalva) { clearTimeout(timerSalva); scriviArchivio(); } });
 
   // ---------- Quello che c'è negli altri percorsi (solo lettura) ----------
@@ -312,35 +317,85 @@
     return [testa(meta(0), 'La mappa'), corpo(intro, risposta)];
   }
 
-  // La mappa come una linea della metropolitana (sistema dei cerchi): le fermate sono anelli su una linea verticale;
-  // dove la strada si divide, ogni ramo parte con un tratto orizzontale e un cartello. Con «scegli» ogni fermata con una strada ha «Mi interessa».
+  // La mappa come una linea della metropolitana (sistema dei cerchi).
+  // Schermo stretto: una linea lunga con le schede aperte; dove la strada si divide, ogni ramo parte con un tratto orizzontale e un cartello.
+  // Schermo largo: uno schema; la linea scende, i rami partono verso destra, ogni fermata mostra il nome e si apre in una finestra.
+  // Con «scegli» ogni fermata con una strada ha «Mi interessa».
+  const largo = window.matchMedia ? window.matchMedia('(min-width: 900px)') : { matches: false };
+  if (largo.addEventListener) largo.addEventListener('change', function () { if (vista) { if ($('dialogo-fermata').open) $('dialogo-fermata').close(); ridisegna(); } });
   function disegnaMappa(p, scegli) {
-    return h('div', { class: 'mappa' }, linea(O.mappa(p), scegli, 'La mappa dei percorsi'));
+    return largo.matches ? schema(p, scegli) : h('div', { class: 'mappa' }, linea(O.mappa(p), scegli, 'La mappa dei percorsi'));
   }
   function linea(nodi, scegli, etichetta) {
     return h('ol', { class: 'mappa__linea', 'aria-label': etichetta }, nodi.map(function (n) { return fermataMappa(n, scegli); }));
   }
   const ETICHETTA_TIPO = { corsia: 'Corsia parallela', traguardo: 'Fine di un percorso', meta: 'Arrivo' };
+  function segnataStrada(n) { return !!n.strada && stato.uscita.strade.some(function (x) { return x.id === n.strada; }); }
+  // Il contenuto di una fermata: nella scheda della linea lunga e nella finestra dello schema.
+  function contenutoFermata(n, scegli, finestra) {
+    const segnata = segnataStrada(n);
+    return [
+      ETICHETTA_TIPO[n.tipo] ? h('p', { class: 'meta mappa__tipo', text: ETICHETTA_TIPO[n.tipo] }) : null,
+      h(finestra ? 'h2' : 'h3', { class: 'mappa__titolo', id: finestra ? 'fermata-titolo' : null }, n.titolo,
+        n.qui ? h('span', { class: 'strada__qui', text: 'Sei qui' }) : null,
+        segnata && !scegli ? h('span', { class: 'mappa__segnata', text: 'Ti interessa' }) : null),
+      h('p', { text: n.testo }),
+      n.catalogo ? h('p', { class: 'mappa__catalogo' },
+        h('a', { class: 'pulsante pulsante--secondario pulsante--piccolo', href: n.catalogo.url, target: '_blank', rel: 'noopener noreferrer' }, n.catalogo.testo),
+        h('span', { class: 'meta', text: 'Si apre il sito della Regione Lombardia. Il catalogo più recente è in fondo alla pagina.' })) : null,
+      n.tipo === 'traguardo' || n.tipo === 'corsia' ? chiediDocenti(n) : null,
+      scegli && n.strada ? bottoneScelta(n, segnata) : null];
+  }
   function fermataMappa(n, scegli) {
-    const segnata = !!n.strada && stato.uscita.strade.some(function (x) { return x.id === n.strada; });
-    return h('li', { class: 'mappa__tappa mappa__tappa--' + n.tipo + (n.qui ? ' mappa__tappa--qui' : '') + (segnata ? ' mappa__tappa--segnata' : '') + (n.rami.length ? ' mappa__tappa--bivio' : '') },
+    return h('li', { class: 'mappa__tappa mappa__tappa--' + n.tipo + (n.qui ? ' mappa__tappa--qui' : '') + (segnataStrada(n) ? ' mappa__tappa--segnata' : '') + (n.rami.length ? ' mappa__tappa--bivio' : '') },
       h('div', { class: 'mappa__fermata' },
         h('span', { class: 'mappa__segno', 'aria-hidden': 'true' }),
-        h('div', { class: 'mappa__corpo' },
-          ETICHETTA_TIPO[n.tipo] ? h('p', { class: 'meta mappa__tipo', text: ETICHETTA_TIPO[n.tipo] }) : null,
-          h('h3', { class: 'mappa__titolo' }, n.titolo,
-            n.qui ? h('span', { class: 'strada__qui', text: 'Sei qui' }) : null,
-            segnata && !scegli ? h('span', { class: 'mappa__segnata', text: 'Ti interessa' }) : null),
-          h('p', { text: n.testo }),
-          n.catalogo ? h('p', { class: 'mappa__catalogo' },
-            h('a', { class: 'pulsante pulsante--secondario pulsante--piccolo', href: n.catalogo.url, target: '_blank', rel: 'noopener noreferrer' }, n.catalogo.testo),
-            h('span', { class: 'meta', text: 'Si apre il sito della Regione Lombardia. Il catalogo più recente è in fondo alla pagina.' })) : null,
-          n.tipo === 'traguardo' || n.tipo === 'corsia' ? chiediDocenti(n) : null,
-          scegli && n.strada ? bottoneScelta(n, segnata) : null)),
+        h('div', { class: 'mappa__corpo' }, contenutoFermata(n, scegli, false))),
       n.rami.length ? h('ul', { class: 'mappa__rami', 'aria-label': 'Le strade dopo «' + n.titolo + '»' }, n.rami.map(function (r) {
         return h('li', { class: 'mappa__ramo' }, h('p', { class: 'mappa__cartello', text: r.titolo }), linea(r.tappe, scegli, r.titolo));
       })) : null);
   }
+
+  // ---------- Lo schema (schermo largo) ----------
+  const TIPO_SCHEMA = { corsia: 'Contratto di lavoro', traguardo: 'Titolo di studio', meta: 'Arrivo' };
+  let fermataAperta = null; // { id, scegli } della fermata aperta nella finestra
+  function schema(p, scegli) {
+    return h('div', { class: 'schema' },
+      h('p', { class: 'meta schema__aiuto', text: scegli ? 'Clicca una fermata per leggere che cos\'è e segnarla con «Mi interessa».' : 'Clicca una fermata per leggere che cos\'è e a chi chiedere.' }),
+      lineaSchema(O.mappa(p), scegli, 'La mappa dei percorsi'));
+  }
+  function lineaSchema(nodi, scegli, etichetta) {
+    return h('ol', { class: 'schema__linea', 'aria-label': etichetta }, nodi.map(function (n) { return tappaSchema(n, scegli); }));
+  }
+  function tappaSchema(n, scegli) {
+    const segnata = segnataStrada(n);
+    return h('li', { class: 'schema__tappa schema__tappa--' + n.tipo + (n.qui ? ' schema__tappa--qui' : '') + (segnata ? ' schema__tappa--segnata' : '') + (n.rami.length ? ' schema__tappa--bivio' : '') },
+      h('div', { class: 'schema__fermata' },
+        h('button', { type: 'button', id: 'schema-' + n.id, class: 'schema__nodo', 'aria-haspopup': 'dialog', onclick: function () { apriFermata(n.id, scegli); } },
+          h('span', { class: 'schema__segno', 'aria-hidden': 'true' }),
+          h('span', { class: 'schema__testo' },
+            h('span', { class: 'schema__nome', text: n.breve }),
+            TIPO_SCHEMA[n.tipo] ? h('span', { class: 'schema__tipo', text: TIPO_SCHEMA[n.tipo] }) : null,
+            n.qui ? h('span', { class: 'strada__qui', text: 'Sei qui' }) : null,
+            segnata ? h('span', { class: 'mappa__segnata', text: 'Ti interessa' }) : null))),
+      n.rami.length ? h('ul', { class: 'schema__rami', 'aria-label': 'Le strade dopo «' + n.titolo + '»' }, n.rami.map(function (r) {
+        return h('li', { class: 'schema__ramo' },
+          r.titolo !== r.tappe[0].breve ? h('span', { class: 'schema__cartello', text: r.titolo }) : null,
+          lineaSchema(r.tappe, scegli, r.titolo));
+      })) : null);
+  }
+  function apriFermata(id, scegli) {
+    fermataAperta = { id: id, scegli: scegli };
+    riempiFermata();
+    $('dialogo-fermata').showModal();
+    const t = $('fermata-titolo'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); }
+  }
+  function riempiFermata() {
+    const n = fermataAperta && O.fermate(O.mappa(stato.profilo)).find(function (x) { return x.id === fermataAperta.id; });
+    const el = $('fermata-contenuto'); el.textContent = '';
+    if (n) aggiungi(el, h('div', { class: 'mappa__corpo mappa__corpo--finestra' }, contenutoFermata(n, fermataAperta.scegli, true)));
+  }
+
   // A ogni fine percorso: a chi chiedere, una domanda d'esempio e il modo di metterla tra i prossimi passi.
   function chiediDocenti(n) {
     const u = stato.uscita;
@@ -529,6 +584,7 @@
     }
     aggiornaTestata(); aggiornaIndice();
     principale.querySelectorAll('textarea').forEach(adattaAltezza);
+    if (fermataAperta && $('dialogo-fermata').open) riempiFermata();
   }
 
   // ---------- Copia, stampa, cancellazione ----------

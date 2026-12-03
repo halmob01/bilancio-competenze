@@ -1053,21 +1053,43 @@ dialog p:empty { display: none; }
 .promemoria .voci { gap: 8px; }
 .promemoria .voce { padding-left: 14px; border-left: 3px solid var(--c-filetto); }
 
-/* La strada del CFP: una linea con le tappe; la tappa dello studente è in evidenza. */
-.strada { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 0; }
-.strada__tappa { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 14px; padding-bottom: 22px; }
-.strada__tappa:last-child { padding-bottom: 0; }
-.strada__tappa::before { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: var(--c-filetto); }
-.strada__tappa:last-child::before { display: none; }
-.strada__segno { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--c-rosso); background: var(--c-bianco); margin-top: 2px; }
-.strada__tappa--qui .strada__segno { background: var(--c-rosso); box-shadow: 0 0 0 4px var(--c-rosato); }
-.strada__tappa--facoltativa .strada__segno { border-style: dashed; }
-.strada__corpo { display: grid; gap: 6px; min-width: 0; }
-.strada__titolo { font-size: 20px; font-weight: 800; line-height: 1.25; color: var(--c-titolo); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+/* La mappa dei percorsi come una linea della metropolitana (cerchi.md: tratto uniforme, solo orizzontale e verticale, anelli).
+   Ogni fermata disegna il tratto di linea fino alla successiva; dove la strada si divide, ogni ramo parte con un tratto orizzontale e un cartello. */
+.mappa { --x: calc(var(--cerchio-d) / 2 - var(--cerchio-t) / 2); margin-top: 4px; }
+.mappa__linea, .mappa__rami { list-style: none; padding: 0; margin: 0; }
+.mappa__tappa { position: relative; }
+.mappa__fermata { position: relative; display: grid; grid-template-columns: var(--cerchio-d) minmax(0, 1fr); gap: 14px; padding-bottom: 22px; }
+.mappa__fermata::before { content: ""; position: absolute; left: var(--x); top: 0; bottom: 0; width: var(--cerchio-t); background: var(--c-rosso); }
+.mappa > .mappa__linea > .mappa__tappa:first-child > .mappa__fermata::before { top: 12px; }
+.mappa__tappa:last-child:not(.mappa__tappa--bivio) > .mappa__fermata { padding-bottom: 0; }
+.mappa__tappa:last-child:not(.mappa__tappa--bivio) > .mappa__fermata::before { display: none; }
+.mappa__segno { position: relative; z-index: 1; box-sizing: border-box; width: var(--cerchio-d); height: var(--cerchio-d); margin-top: 4px;
+  border: var(--cerchio-t) solid var(--c-rosso); border-radius: 50%; background: var(--c-bianco); }
+.mappa__tappa--traguardo > .mappa__fermata .mappa__segno { width: 28px; height: 28px; margin: 0 0 0 -4px; }
+.mappa__tappa--meta > .mappa__fermata .mappa__segno { border-color: var(--c-titolo); }
+.mappa__tappa--nota > .mappa__fermata .mappa__segno { width: 12px; height: 12px; margin: 8px 0 0 4px; border-width: 3px; border-color: var(--c-filetto); }
+.mappa__tappa--segnata > .mappa__fermata .mappa__segno { background: var(--c-rosso); }
+.mappa__tappa--qui > .mappa__fermata .mappa__segno { background: var(--c-rosso); box-shadow: 0 0 0 4px var(--c-rosato); }
+.mappa__corpo { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.mappa__corpo > .pulsante { justify-self: start; margin-top: 4px; }
+.mappa__tipo { margin: 0; }
+.mappa__titolo { font-size: 19px; font-weight: 800; line-height: 1.25; color: var(--c-titolo); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.mappa__segnata { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-bianco); background: var(--c-rosso); padding: 2px 8px; border-radius: 4px; }
+.mappa__tappa--traguardo > .mappa__fermata .mappa__corpo { background: var(--c-pannello); border-radius: var(--radius-card); padding: 12px 14px; }
+.mappa__tappa--corsia > .mappa__fermata .mappa__corpo { border: 2px dashed var(--c-filetto); border-radius: var(--radius-card); padding: 12px 14px; }
+.mappa__tappa--nota > .mappa__fermata .mappa__corpo { font-size: 16px; }
+.mappa__tappa--nota .mappa__titolo { font-size: 16px; }
+.mappa__docenti { display: grid; gap: 4px; margin-top: 4px; padding-left: 12px; border-left: 3px solid var(--c-rosso); }
+.mappa__docenti p { font-size: 16px; line-height: 1.4; }
+.mappa__docenti-titolo { font-weight: 700; color: var(--c-titolo); }
+.mappa__docenti .pulsante--testo { justify-self: start; min-height: 36px; padding: 0; }
+.mappa__ramo { position: relative; padding: 0 0 18px 34px; }
+.mappa__ramo::before { content: ""; position: absolute; left: var(--x); top: 0; bottom: 0; width: var(--cerchio-t); background: var(--c-rosso); }
+.mappa__ramo:last-child { padding-bottom: 0; }
+.mappa__ramo:last-child::before { bottom: auto; height: 19px; }
+.mappa__ramo::after { content: ""; position: absolute; left: var(--x); top: 14px; width: calc(34px - var(--x)); height: var(--cerchio-t); background: var(--c-rosso); }
+.mappa__cartello { display: inline-block; margin: 0 0 12px; padding: 6px 12px; border-radius: 4px; background: var(--c-rosso); color: var(--c-bianco); font-size: 15px; font-weight: 700; line-height: 1.4; }
 .strada__qui { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-rosso); background: var(--c-rosato); padding: 2px 8px; border-radius: 4px; }
-.strada__cambi { margin-top: 4px; padding: 10px 14px; background: var(--c-pannello); border-radius: var(--radius-card); display: grid; gap: 6px; }
-.strada__cambi ul { list-style: none; padding: 0; display: grid; gap: 6px; }
-.strada__cambi li { font-size: 16px; line-height: 1.4; }
 .note-strada { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 8px; }
 
 /* Competenze regionali nel bilancio: una scheda per competenza, con la frase semplice. */

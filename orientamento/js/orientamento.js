@@ -1,6 +1,6 @@
 /* Orientamento — logica pura: stato, normalizzazione, la mappa della filiera, le strade possibili, avanzamento.
    Nessun accesso al DOM: usato dal browser (window.BC_ORIENTAMENTO) e dai test Node (e dal server, per lo stato del pannello).
-   Due parti: «Racconto il CFP» (orientamento in entrata: per chi deve scegliere) e «Cosa faccio dopo» (in uscita: per te).
+   Due parti: «Racconto il CFP» (per chi deve scegliere dopo la terza media) e «Che cosa posso fare dopo» (per te: la mappa dei percorsi).
    I fatti sulla filiera hanno la fonte in docs/FILIERA.md.
    Il documento resta indipendente: legge attività e bilancio solo su richiesta, e non li modifica mai. */
 (function (radice) {
@@ -40,20 +40,26 @@
   // Da aggiornare a ogni settembre (vedi docs/FILIERA.md, «Da verificare»): chi non ci sta dentro segue il percorso 3+1.
   const PERCORSO_QUADRIENNALE = { informatica: ['anno1', 'anno2'] };
 
-  // Le strade dopo la qualifica o dopo il diploma. Frasi corte: le leggono anche ragazzi che fanno fatica a leggere.
+  // Le strade che lo studente può segnare sulla mappa («Mi interessa»). Frasi corte: le leggono anche ragazzi che fanno fatica a leggere.
+  // Gli id restano quelli già salvati; «scuola» non è più sulla mappa (è nelle note) ma resta valida per i documenti già scritti.
   const STRADE = [
-    { id: 'lavoro', titolo: 'Lavorare', testo: 'Cerco lavoro con il mio titolo.' },
-    { id: 'apprendistato', titolo: 'Apprendistato', testo: 'Lavoro in un\'azienda con un contratto e intanto continuo a studiare.' },
+    { id: 'lavoro', titolo: 'Lavorare con la qualifica', testo: 'Finito il 3° anno, cerco lavoro con la qualifica.' },
+    // D.Lgs. 81/2015, art. 43: apprendistato per la qualifica e il diploma professionale. È un contratto di lavoro.
+    { id: 'apprendistato', titolo: 'Apprendistato', testo: 'È un contratto di lavoro: un\'azienda mi assume e mi paga. Vado a scuola un giorno alla settimana e prendo lo stesso titolo.' },
     { id: 'quarto', titolo: 'Quarto anno', testo: 'Faccio un anno in più e prendo il diploma professionale.' },
     // Il riconoscimento dei crediti e l'anno di inserimento li decide la scuola che accoglie (Decreto 12550/2013, Indicazioni regionali, §4.6).
     { id: 'scuola', titolo: 'Scuola professionale', testo: 'Passo a una scuola professionale. Quella scuola valuta quello che ho già fatto e decide in che anno inserirmi.' },
+    { id: 'lavoro4', titolo: 'Lavorare con il diploma', testo: 'Finito il 4° anno, cerco lavoro con il diploma professionale.' },
     { id: 'ifts', titolo: 'Corso IFTS', testo: 'Dopo il diploma faccio un corso tecnico di un anno. Serve anche per entrare in un ITS Academy.' },
     // Con il diploma professionale si entra all'ITS insieme al certificato IFTS (legge 99/2022, art. 1 c. 2); l'accesso diretto
     // della legge 121/2024 (art. 25-bis c. 4 D.L. 144/2022) in Lombardia oggi non è attivo (SETT 2025, par. III).
     { id: 'its', titolo: 'ITS Academy', testo: 'Dopo il diploma e un anno di IFTS, oppure dopo la maturità, vado in una scuola di alta formazione tecnica.' },
-    { id: 'quinto', titolo: 'Quinto anno e maturità', testo: 'Faccio un anno in più, poi l\'Esame di Stato. Con la maturità posso andare all\'università.' },
-    { id: 'nonso', titolo: 'Non lo so ancora', testo: 'Va bene così. Intanto guardo le strade e ne parlo con un docente.' }
+    { id: 'quinto', titolo: 'Quinto anno e maturità', testo: 'Faccio un anno in più in un\'altra scuola, poi l\'Esame di Stato. Con la maturità posso andare all\'università.' },
+    { id: 'universita', titolo: 'Università', testo: 'Dopo la maturità mi iscrivo all\'università.' },
+    { id: 'nonso', titolo: 'Non lo so ancora', testo: 'Va bene così. Intanto guardo le strade e ne parlo con i docenti.' }
   ];
+  // Alla fine di ogni percorso (e sulla corsia dell'apprendistato) la mappa ricorda a chi chiedere.
+  const DOCENTI = 'Hai dubbi? Parlane con i docenti.';
 
   function testo(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
   function pieno(v) { return typeof v === 'string' && v.trim() !== ''; }
@@ -129,7 +135,7 @@
   function componiTesto(stato) {
     return RACCONTO.map(function (r) { return (stato.entrata[r.id] || '').trim(); }).filter(Boolean).join('\n\n');
   }
-  // Le strade scelte in «Cosa faccio dopo», per rispondere a «che cosa si può fare dopo il CFP?».
+  // Le strade segnate in «Che cosa posso fare dopo», per rispondere a «che cosa si può fare dopo il CFP?».
   function fraseStrade(stato) {
     const t = stato.uscita.strade.filter(function (x) { return x.id !== 'nonso'; }).map(function (x) { return strada(x.id).titolo; });
     return t.length ? 'Dopo il CFP io penso di: ' + t.join(', ') + '.' : '';
@@ -141,61 +147,97 @@
     return !!a && a.indexOf(profilo.anno) !== -1;
   }
 
-  // Le tappe della strada, per il percorso dello studente. «qui»: la tappa in cui si trova. «cambi»: gli id delle strade possibili in quel punto.
+  // La mappa è una linea della metropolitana: una lista di fermate; una fermata può aprirsi in «rami», ognuno con le sue fermate.
+  // tipo: 'anno' (un anno di scuola), 'corsia' (l'apprendistato, parallelo agli anni), 'traguardo' (fine di un percorso: un titolo),
+  // 'meta' (dove si arriva: lavoro, università), 'nota' (un avviso sulla linea).
+  // «strada»: l'id della strada che lo studente può segnare lì. «qui»: la fermata in cui si trova. «domanda»: un esempio da chiedere ai docenti.
+  function fermata(id, tipo, titolo, testoF, o) {
+    const n = { id: id, tipo: tipo, titolo: titolo, testo: testoF, qui: false, strada: '', domanda: '', rami: [] };
+    Object.keys(o || {}).forEach(function (k) { n[k] = o[k]; });
+    return n;
+  }
+  function ramo(id, titolo, tappe) { return { id: id, titolo: titolo, tappe: tappe }; }
+
   function mappa(profilo) {
     const quad = eQuadriennale(profilo);
     const a = profilo && profilo.anno;
-    const t = [];
-    if (quad) {
-      // DGR 2954/2024, All. B: schema 2 + 1 + 1 (punto 4) e uscita garantita con la qualifica al terzo anno (punto 3).
-      t.push({ id: 'anni', titolo: '1° e 2° anno', testo: 'Impari le basi del mestiere, in laboratorio e in azienda. Il tuo percorso dura quattro anni.', qui: a === 'anno1' || a === 'anno2', cambi: ['scuola'] });
-      t.push({ id: 'qualifica', titolo: 'Fine del 3° anno: qualifica', testo: 'Anche nel percorso di quattro anni, alla fine del 3° anno ricevi la qualifica professionale.', qui: a === 'anno3', cambi: ['lavoro', 'apprendistato', 'scuola'] });
-      t.push({ id: 'diploma', titolo: 'Fine del 4° anno: diploma professionale', testo: 'Ricevi il diploma professionale. Per l\'ITS Academy serve anche un anno di IFTS.', qui: a === 'anno4', cambi: ['lavoro', 'apprendistato', 'ifts', 'its', 'quinto'] });
-    } else {
-      t.push({ id: 'anno1', titolo: '1° anno', testo: 'Impari le basi del mestiere.', qui: a === 'anno1', cambi: [] });
-      t.push({ id: 'anno2', titolo: '2° anno', testo: 'Impari di più, in laboratorio e in azienda.', qui: a === 'anno2', cambi: [] });
-      t.push({ id: 'qualifica', titolo: 'Fine del 3° anno: qualifica', testo: 'Ricevi la qualifica professionale. Con la qualifica puoi andare al quarto anno.', qui: a === 'anno3', cambi: ['quarto', 'lavoro', 'apprendistato', 'scuola'] });
-      t.push({ id: 'diploma', titolo: 'Fine del 4° anno: diploma professionale', testo: 'Ricevi il diploma professionale. Per l\'ITS Academy serve anche un anno di IFTS.', qui: a === 'anno4', cambi: ['lavoro', 'apprendistato', 'ifts', 'its', 'quinto'] });
-    }
-    t.push({ id: 'maturita', titolo: 'Dopo il diploma: quinto anno e maturità', testo: 'Un anno in più per l\'Esame di Stato. Poi puoi andare all\'università o in un ITS.', qui: false, cambi: [], facoltativa: true });
-    return t;
+    // Legge 99/2022, art. 1 c. 2: all'ITS con la maturità, oppure con il diploma professionale insieme al certificato IFTS.
+    const dopoMaturita = [
+      ramo('r-universita', 'Università', [fermata('universita', 'meta', 'Università', 'Con la maturità puoi iscriverti all\'università.', { strada: 'universita' })]),
+      ramo('r-its-maturita', 'ITS Academy', [fermata('its-maturita', 'meta', 'ITS Academy', 'Con la maturità entri all\'ITS senza fare l\'IFTS.', { strada: 'its' })])
+    ];
+    const dopoDiploma = [
+      ramo('r-lavoro4', 'Lavoro', [fermata('lavoro4', 'meta', 'Lavoro', 'Cerchi lavoro con il diploma professionale.', { strada: 'lavoro4' })]),
+      ramo('r-ifts', 'IFTS, poi ITS Academy', [
+        fermata('ifts', 'traguardo', 'Corso IFTS', 'Un anno di corso tecnico. Ricevi un certificato di specializzazione tecnica.', { strada: 'ifts', domanda: 'Quali corsi IFTS ci sono per il mio settore?' }),
+        fermata('its', 'traguardo', 'ITS Academy', 'Due o tre anni di alta formazione tecnica, con molte ore in azienda. Con il diploma professionale ci entri dopo l\'IFTS.', { strada: 'its', domanda: 'Quali ITS Academy ci sono per il mio settore?' }),
+        // Da verificare (docs/FILIERA.md, punto 5): l'iscrizione all'università richiede il diploma di scuola secondaria superiore.
+        fermata('its-universita', 'nota', 'E l\'università?', 'Per iscriverti all\'università serve la maturità. Se ce l\'hai, l\'università può riconoscerti dei crediti dell\'ITS. Chiedi ai docenti.')
+      ]),
+      // D.Lgs. 226/2005, art. 15 c. 6: corso annuale per l'Esame di Stato; in Lombardia autofinanziato (DGR 6315/2026, punto 3.16).
+      ramo('r-quinto', 'Quinto anno e maturità', [
+        fermata('quinto', 'anno', 'Quinto anno, in un\'altra scuola', 'Un anno per preparare l\'Esame di Stato. Non c\'è per tutti gli indirizzi e può costare.', { strada: 'quinto' }),
+        fermata('maturita', 'traguardo', 'Maturità', 'Superi l\'Esame di Stato. Da qui puoi andare all\'università o in un ITS Academy.', { domanda: 'Il quinto anno c\'è per il mio indirizzo? Dove si fa e quanto costa?', rami: dopoMaturita })
+      ])
+    ];
+    const diploma = fermata('diploma', 'traguardo', 'Fine del 4° anno: diploma professionale', 'Diventi tecnico. Per l\'ITS Academy serve anche un anno di IFTS, oppure la maturità.', { domanda: 'Quale strada fa per me dopo il diploma?', rami: dopoDiploma });
+    // Nel quadriennale di filiera il quarto anno fa parte del percorso: non è una scelta da segnare.
+    const anno4 = fermata('anno4', 'anno', '4° anno', quad ? 'Fa parte del tuo percorso di quattro anni.' : 'Un anno in più per diventare tecnico.', { strada: quad ? '' : 'quarto', qui: a === 'anno4' });
+    // DGR 2954/2024, All. B, punto 3: anche nel quadriennale di filiera la qualifica al terzo anno è garantita.
+    const qualifica = fermata('qualifica', 'traguardo', 'Fine del 3° anno: qualifica professionale',
+      quad ? 'Anche nel percorso di quattro anni, alla fine del 3° anno ricevi la qualifica. Puoi fermarti o continuare.' : 'Hai un titolo per lavorare. Puoi fermarti o fare il 4° anno.',
+      { domanda: quad ? 'Mi conviene fermarmi o finire i quattro anni?' : 'Mi conviene fermarmi o fare il quarto anno?', rami: [
+        ramo('r-lavoro', 'Mi fermo e lavoro', [fermata('lavoro', 'meta', 'Lavoro', 'Cerchi lavoro con la qualifica.', { strada: 'lavoro' })]),
+        ramo('r-quarto', quad ? 'Continuo' : 'Faccio il 4° anno', [anno4, diploma])
+      ] });
+    // D.Lgs. 81/2015, art. 43: apprendistato di primo livello, durante il percorso. Il CFP: dal 2° anno, un giorno alla settimana a scuola.
+    const corsia = fermata('apprendistato', 'corsia', 'Dal 2° anno: apprendistato',
+      'È un contratto di lavoro: un\'azienda ti assume e ti paga. Vai a scuola un giorno alla settimana e prendi lo stesso titolo degli altri.',
+      { strada: 'apprendistato', domanda: 'Posso fare l\'apprendistato? Come si trova l\'azienda?' });
+    const t = quad
+      ? [fermata('anni', 'anno', '1° e 2° anno', 'Impari le basi del mestiere, in laboratorio e in azienda. Il tuo percorso dura quattro anni.', { qui: a === 'anno1' || a === 'anno2' }), corsia]
+      : [fermata('anno1', 'anno', '1° anno', 'Impari le basi del mestiere, in classe e in laboratorio.', { qui: a === 'anno1' }), corsia,
+        fermata('anno2', 'anno', '2° anno', 'Impari di più, in laboratorio e in azienda.', { qui: a === 'anno2' })];
+    return t.concat([fermata('anno3', 'anno', '3° anno', 'Ti prepari alla qualifica.', { qui: a === 'anno3' }), qualifica]);
+  }
+  // Tutte le fermate della mappa, rami compresi, nell'ordine in cui si leggono.
+  function fermate(nodi) {
+    const out = [];
+    (function giro(l) { l.forEach(function (n) { out.push(n); n.rami.forEach(function (r) { giro(r.tappe); }); }); })(nodi);
+    return out;
   }
 
   // Le note da mostrare sotto la mappa. Solo fatti con fonte (docs/FILIERA.md); nessuna promessa.
   function note(profilo) {
-    const n = [{ id: 'passaggi', testo: 'Puoi anche cambiare scuola. La scuola che ti accoglie guarda quello che hai già fatto e decide in che anno inserirti.' },
-      { id: 'quinto', testo: 'Il quinto anno non è per tutti gli indirizzi e la Regione non lo finanzia: chiedi quanto costa e dove si fa.' }];
+    const n = [{ id: 'passaggi', testo: 'Puoi anche cambiare scuola. La scuola che ti accoglie guarda quello che hai già fatto e decide in che anno inserirti.' }];
     if (eQuadriennale(profilo)) {
       // Legge 121/2024 (art. 25-bis c. 4-5 D.L. 144/2022): accesso diretto a ITS ed Esame di Stato solo per percorsi «validati».
       // In Lombardia non rientra nella sperimentazione IeFP di filiera e resta la distinzione tra esame di diploma ed Esame di Stato (SETT 2025, par. III).
-      n.unshift({ id: 'riforma', testo: 'Il tuo percorso è nella nuova filiera 4+2. La legge prevede un accesso più diretto a ITS ed Esame di Stato, ma in Lombardia oggi non vale ancora. Chiedi al docente.' });
+      n.unshift({ id: 'riforma', testo: 'Il tuo percorso è nella nuova filiera 4+2. La legge prevede un accesso più diretto a ITS ed Esame di Stato, ma in Lombardia oggi non vale ancora. Chiedi ai docenti.' });
       // Passaggi in ingresso nei quadriennali solo fino alla seconda annualità (DGR 2954/2024, All. B, punto 6).
       n.push({ id: 'passaggi4', testo: 'Nel percorso di quattro anni si può entrare da un\'altra scuola solo fino al 2° anno.' });
     }
     return n;
   }
 
-  // Le strade che ha senso mostrare, per il punto in cui si trova lo studente.
+  // Le strade che si possono segnare sulla mappa del percorso dello studente, nell'ordine della mappa, più «Non lo so ancora».
   function stradeDisponibili(profilo) {
-    const quad = eQuadriennale(profilo);
-    const a = profilo && profilo.anno;
-    let ids;
-    if (quad || a === 'anno4') ids = ['lavoro', 'apprendistato', 'ifts', 'its', 'quinto', 'scuola', 'nonso'];
-    else if (a === 'anno1' || a === 'anno2' || a === 'anno3') ids = ['quarto', 'lavoro', 'apprendistato', 'scuola', 'nonso'];
-    else ids = STRADE.map(function (x) { return x.id; });
-    return ids.map(function (id) { return STRADE.find(function (x) { return x.id === id; }); });
+    const ids = [];
+    fermate(mappa(profilo)).forEach(function (n) { if (n.strada && ids.indexOf(n.strada) === -1) ids.push(n.strada); });
+    ids.push('nonso');
+    return ids.map(strada);
   }
   function strada(id) { return STRADE.find(function (x) { return x.id === id; }) || null; }
 
   // ---------- Avanzamento (stessa forma di bilancio e curriculum: serve anche al pannello dei docenti) ----------
   const PASSI_ENTRATA = [{ id: 'racconto', titolo: 'Che cosa racconteresti' }, { id: 'medie', titolo: 'Le domande dei ragazzi' }, { id: 'testo', titolo: 'Il testo per l\'open day' }];
   const PASSI_USCITA = [
-    { id: 'strada', titolo: 'La strada' }, { id: 'piace', titolo: 'Che cosa mi piace' }, { id: 'sofare', titolo: 'Che cosa so fare' },
+    { id: 'strada', titolo: 'La mappa' }, { id: 'piace', titolo: 'Che cosa mi piace' }, { id: 'sofare', titolo: 'Che cosa so fare' },
     { id: 'dove', titolo: 'Dove vorrei andare' }, { id: 'prossimi', titolo: 'I prossimi passi' }, { id: 'foglio', titolo: 'Il mio foglio' }
   ];
   const PARTI = [
     { id: 'entrata', titolo: 'Racconto il CFP', per: 'Per chi deve scegliere dopo la terza media.', passi: PASSI_ENTRATA },
-    { id: 'uscita', titolo: 'Che cosa faccio dopo', per: 'Per te: le strade dopo il CFP.', passi: PASSI_USCITA }
+    { id: 'uscita', titolo: 'Che cosa posso fare dopo', per: 'Per te: la mappa dei percorsi, dal CFP al lavoro, all\'ITS o all\'università.', passi: PASSI_USCITA }
   ];
   const PASSI = PASSI_ENTRATA.concat(PASSI_USCITA);
   function statoPasso(stato, id) {
@@ -246,7 +288,7 @@
     INDIRIZZI: INDIRIZZI, ANNI: ANNI, STRADE: STRADE, PASSI: PASSI, PASSI_ENTRATA: PASSI_ENTRATA, PASSI_USCITA: PASSI_USCITA, PARTI: PARTI,
     RACCONTO: RACCONTO, MEDIE: MEDIE, MAX_TESTO: MAX_TESTO, importaDalBilancio: importaDalBilancio, componiTesto: componiTesto, fraseStrade: fraseStrade, PERCORSO_QUADRIENNALE: PERCORSO_QUADRIENNALE,
     statoVuoto: statoVuoto, passoVuoto: passoVuoto, normalizza: normalizza, pieno: pieno,
-    eQuadriennale: eQuadriennale, mappa: mappa, note: note, stradeDisponibili: stradeDisponibili, strada: strada,
+    eQuadriennale: eQuadriennale, mappa: mappa, fermate: fermate, DOCENTI: DOCENTI, note: note, stradeDisponibili: stradeDisponibili, strada: strada,
     statoPasso: statoPasso, avanzamento: avanzamento, promemoria: promemoria
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ORIENTAMENTO;

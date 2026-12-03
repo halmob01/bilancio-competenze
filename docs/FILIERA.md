@@ -6,6 +6,13 @@ Le fonti sono testi ufficiali letti il 26/11/2026: la legge 121/2024 e il D.Lgs.
 
 **Revisione del 27/11/2026.** Il documento è stato corretto sui testi della cartella di progetto «Filiera 4+2» del CFP: DGR 2954/2024 (Allegato B, fisionomia dei quadriennali IeFP di filiera), documento regionale di sintesi «SETT 2025» sulle disposizioni dei percorsi IeFP quadriennali di filiera, Decreto 12550/2013 (Indicazioni regionali IeFP), legge 99/2022 (accesso agli ITS Academy) e Rapporto italiano di referenziazione all'EQF 2023. Le correzioni sono segnate con **[rev. 27/11]**.
 
+**Revisione del 3/12/2026.** La mappa del portale è diventata una linea con le diramazioni (passi «La mappa» e «Dove vorrei andare» di «Che cosa posso fare dopo»). Le aggiunte, dalle indicazioni del docente, sono segnate con **[rev. 3/12]**:
+- **Apprendistato durante il CFP.** Al CFP alcuni studenti fanno l'apprendistato già durante il percorso, dal 2° anno: un giorno alla settimana a scuola, gli altri in azienda. È un **contratto di lavoro** (apprendistato per la qualifica e il diploma professionale, D.Lgs. 81/2015 art. 43) e porta allo stesso titolo. Sulla mappa è una «corsia parallela» agli anni, non una strada dopo la scuola.
+- **Fine del 3° anno.** Con la qualifica si può fermarsi e lavorare, oppure fare il 4° anno.
+- **Dopo il diploma.** Lavoro; IFTS e poi ITS Academy; quinto anno (corso annuale, in un'altra scuola) e maturità. Dopo la maturità: università oppure ITS.
+- **Alla fine di ogni percorso** la mappa dice «Hai dubbi? Parlane con i docenti» e propone una domanda da mettere tra i prossimi passi.
+- **ITS e università: da verificare** (punto 7 di «Da verificare»).
+
 ## 1. La strada, a gradini (sistema IeFP in Lombardia)
 
 | Gradino | Che cosa è | Che titolo dà | Fonte |
@@ -60,6 +67,9 @@ Il «+1» del quinto anno non è la stessa cosa del «+2» della riforma Valdita
 4. Le regole dei **passaggi** verso l'istruzione professionale: il testo delle Linee guida del 12/06/2024 e dell'Accordo regionale non è stato letto qui. **[rev. 27/11]** Il riconoscimento dei crediti in ingresso nell'IeFP è invece chiarito dal Decreto 12550/2013, §4.6 (vedi punto 2), e per i quadriennali dalla DGR 2954/2024, All. B, punto 6.
 5. Se il decreto attuativo previsto dall'art. 25-bis c. 8 è stato emanato e che cosa dice sulla «validazione».
 6. Le condizioni di ingresso a ITS e IFTS oltre al titolo (età, test, selezioni dei singoli corsi). **[rev. 27/11]** Il titolo è chiarito: per l'ITS il diploma professionale va accompagnato dal certificato IFTS (legge 99/2022, art. 1 c. 2). Il Decreto 12267/2024 (Indicazioni e strumenti, premesse) scrive che la norma nazionale chiede «solo il requisito del possesso del Diploma di IV livello»: va letto alla luce della legge 99/2022, che prevale.
+
+7. **[rev. 3/12]** **Dopo l'ITS si può andare all'università?** Il docente pensa di sì, ma non ne è certo. Quello che risulta: per l'ITS la legge 99/2022 (art. 1 c. 2, letto) chiede la maturità oppure il diploma professionale con il certificato IFTS; per iscriversi all'università serve il diploma di scuola secondaria superiore (maturità); la legge 99/2022 e il Decreto MIM del 19/12/2023 regolano il **riconoscimento dei crediti** dell'ITS da parte delle università. Non è stato letto un testo che permetta di iscriversi all'università con il solo titolo ITS, senza maturità. Per questo la mappa scrive: «Per iscriverti all'università serve la maturità. Se ce l'hai, l'università può riconoscerti dei crediti dell'ITS. Chiedi ai docenti.» Da controllare sugli articoli della legge 99/2022 sui raccordi con le università e sul Decreto MIM 19/12/2023.
+8. **[rev. 3/12]** Da quale anno si può iniziare l'apprendistato al CFP (la mappa dice «dal 2° anno») e se vale per tutti e tre gli indirizzi.
 
 ## Fonti
 - Legge 8 agosto 2024, n. 121, *Istituzione della filiera formativa tecnologico-professionale* (Normattiva, vigente al 26/11/2026): https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2024-08-08;121

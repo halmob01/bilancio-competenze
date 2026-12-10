@@ -270,7 +270,7 @@ aggiorna() {
   [ -d "$SITI" ] || ferma "manca la cartella dei siti $SITI"
   prendi_commit
   local prima; prima=$(sed -n '1s/ .*//p' "$VERSIONI/pubblicata" 2>/dev/null || true)
-  if [ -n "$prima" ]; then
+  if [[ "$prima" =~ ^[0-9a-f]{7,40}$ ]]; then
     echo "  Novità da $prima:"
     come_sviluppatore git -C "$SORGENTE" log --oneline --no-decorate "$prima..$COMMIT" 2>/dev/null | head -20 | sed 's/^/    /' || true
   fi

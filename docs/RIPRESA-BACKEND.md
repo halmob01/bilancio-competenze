@@ -1,5 +1,7 @@
 # Ripresa del lavoro: backend del portale dello studente
 
+> **Aggiornamento 10/12/2026:** il backend è **installato in prova, con dati finti**, sul server della scuola: stato in §3, guida in [`deploy/LEGGIMI.md`](../deploy/LEGGIMI.md).
+>
 > **Aggiornamento 30/11/2026:** Le sezioni 4.6–4.14 prevalgono sugli elenchi precedenti: collegamento siti, portfolio, foto/file, cestino, gestione classi/cartellini e vista competenze sono fatti. Restano lettura/correzione completa, validazione SST, sicurezza e deploy. La sezione 5 contiene anche voci storiche già realizzate. Quadro corrente e roadmap: [STATO-PROTOTIPO.md](STATO-PROTOTIPO.md).
 
 Stato al **18 novembre 2026**, aggiornato il **26 novembre 2026** (§4.6: siti collegati). Questo file serve a chi riprende il lavoro in una nuova sessione: dice che cosa è stato deciso, che cosa è stato fatto, che cosa manca e da dove ripartire.
@@ -13,7 +15,7 @@ Stato al **18 novembre 2026**, aggiornato il **26 novembre 2026** (§4.6: siti c
 | Codice del backend, script e test | ramo **`claude/ecstatic-hopper-lm1vdf`** (partito da `main` al commit `373e97c`) |
 | Piano generale del portale (`docs/PIANO-PORTALE.md`) | **in questo ramo** (unito il 18/11/2026 dal ramo `claude/affectionate-ptolemy-k0gtgx`); non ancora in `main` |
 | Sito pubblico attuale | GitHub Pages da `main` (`https://halmob01.github.io/bilancio-competenze/`), non toccato |
-| Server della scuola | **niente installato**; c'è solo un vecchio `installa-portale.sh` in `/var/www/html/` (da spostare: è scaricabile da chiunque) |
+| Server della scuola | **installazione di prova dal 3/12/2026** (dati finti), aggiornata con `aggiorna.sh` il 10/12: vedi §3. Il vecchio `installa-portale.sh` in `/var/www/html/` è ancora lì (da spostare: è scaricabile da chiunque) |
 
 Le modifiche di questo ramo non vanno online da sole: GitHub Pages cambia solo se il ramo si unisce a `main`; il server cambia solo se si carica a mano il pacchetto dei siti o il programma.
 
@@ -43,7 +45,33 @@ Dal piano e dalla discussione con il docente (12-18 novembre 2026):
 
 ---
 
-## 3. Il server della scuola (dalla diagnosi del 18/11/2026)
+## 3. Il server della scuola
+
+### 3.0 Stato al 10 dicembre 2026 (installazione di prova, dati finti)
+
+Installato dal PC del docente via SSH (account `gcatalfamo`, nel gruppo `sudo`, con password; chiave SSH con passphrase), un passo alla volta con il via del docente, che ha avvisato il collega. Procedura completa e comandi in [`deploy/LEGGIMI.md`](../deploy/LEGGIMI.md).
+
+| Cosa | Stato |
+|---|---|
+| Sistema | Debian 13.7, Apache 2.4.69, un solo `<VirtualHost *:443>` (`000-default-le-ssl.conf`) |
+| Node | v26.13.1 in `/opt/portale` (al 10/12 la v26.14.0 non è una versione di sicurezza: non serve aggiornare). Il Node di sistema v20 non è toccato |
+| `curl` | **assente** sul server: `installa-portale.sh` usa `wget` |
+| Utente e cartelle | utente di sistema `portale`; `/opt/portale/{app,node,sorgente,versioni,aggiorna.sh}`; `/var/lib/portale` (700, solo `portale`); `/etc/portale/portale.env` con `PORTALE_ORIGINE=https://afolmet-rozzano.sytes.net` e `PORTALE_PERCORSO=/gcatalfamo/` (copia `.2026-12-03`) |
+| Servizio | `portale.service` attivo e abilitato, **solo su 127.0.0.1:3100**; `portale-backup.timer` attivo, copie ogni notte dal 4/12 in `/var/lib/portale/backup` |
+| Apache | moduli `proxy` e `proxy_http` attivi; `/etc/apache2/portale/portale-api.conf` incluso con **una riga** (34) nel VirtualHost 443; copia `000-default-le-ssl.conf.2026-12-03`; configtest e reload senza errori |
+| Siti | `/var/www/html/gcatalfamo/` (66 file, 755/644, dello sviluppatore), pubblicati da `aggiorna.sh` |
+| Pubblicazione | `aggiorna.sh` provato il 10/12: aggiornamento (188 test superati sul server), `--indietro`, di nuovo aggiornamento. `--prova` non provato (creerebbe `gcatalfamo-prova/`). Pubblicato il ramo `claude/installazione-prova-server` (commit `9eb6656`): dopo la PR si torna a `main` |
+| Dati di prova | classe `1PROVA` con due studenti finti (Anna Prova, Luca Prova) e un docente amministratore |
+| Collaudo (3 e 10/12) | `/api/stato` 200; classe e studenti creati dal pannello; accesso con il QR dal telefono e con il codice scritto (anche minuscolo e con spazi); attività con foto dal telefono (314 KB sul server); restituzione del docente firmata; conflitto 409 con due schede e scelta della versione; backup manuale e notturni presenti, foto specchiate. Console: solo il 401 prima dell'accesso e il 409 voluto |
+
+**Trovato in più dal 25/11:**
+- il gruppo `webdev` comprende `www-data` e una quarantina di account (probabilmente gli studenti): possono scrivere nella cartella `/var/www/html/gcatalfamo/` (di `aeberlin`, `2775` con ACL). Le sottocartelle pubblicate sono 755, ma `index.html` e `versione.txt` nella cartella principale si possono rinominare o sostituire. Rimedio da concordare: la cartella a `gcatalfamo` con `2755`;
+- `unattended-upgrades` non è nemmeno installato;
+- il pannello docenti non ha un link dalla home degli studenti: l'indirizzo è `/gcatalfamo/docenti/`.
+
+**Lezioni dalla sessione** (anche in `deploy/LEGGIMI.md` §6): su Windows la repo va tenuta con gli a capo LF (`core.autocrlf false`); il server chiude SSH se la passphrase non arriva entro circa due minuti; passphrase della chiave e password del server si confondono facilmente.
+
+### 3.1 Diagnosi del 18/11/2026 (storia)
 
 Raccolta con un comando di sola lettura lanciato dal docente via SSH:
 
@@ -174,7 +202,7 @@ Decisioni del docente: **nessun limite di 4 foto** (il tetto serviva solo nel pi
 - **Backup:** `server/backup.js` specchia anche `allegati/` in `backup/allegati`. **Attenzione allo spazio:** con 1 GB per studente il backup raddoppia l'occupazione; controllare con il collega.
 - **Provato** (26/11, server vero): 6 foto in una sola attività, un Word, un disegno CAD e un file Python caricati, un `.exe` rifiutato con messaggio («Mettilo in un file ZIP»), schede per anno e sezioni in «Tutte», download identico all'originale dal PC e da un secondo dispositivo che non ha i file, file tolto che sparisce dal server e dal disco. Test: `file allegati…` in `tests/server.test.cjs`, due test nuovi in `tests/portfolio.test.cjs`.
 
-**Sul server**, in `/opt/portale/app` oltre a `server/` servono: `js/dati.js`, `js/bilancio.js`, `js/cv.js`, `js/competenze.js`, `diario/js/diario.js`, `portfolio/js/attivita.js`.
+**Sul server**, in `/opt/portale/app`: i file elencati da `node deploy/elenco-programma.cjs`, ricavati dai require di `server/*.js` (al 10/12 sono 20, compresi i file dello SST e `orientamento/js/orientamento.js`); `aggiorna.sh` li copia da solo.
 
 ---
 
@@ -191,9 +219,9 @@ Decisioni del docente: **nessun limite di 4 foto** (il tetto serviva solo nel pi
 3. **Pagine dei docenti**: classi, importazione dell'elenco, **stampa dei cartellini con QR**, avanzamento, lettura e correzione nei siti stessi («modalità docente» con fascia in alto, senza salvare nel browser del docente), avviso allo studente delle correzioni.
 4. **Portfolio** con foto (ridotte sul telefono, JPEG ~1280 px; sul server controllo dei primi byte, nomi casuali, fuori dal sito; foto e coda locale in IndexedDB, non in `localStorage`).
 5. **Sicurezza da completare**: secondo fattore (TOTP) per i docenti o pannello solo dalla rete della scuola; service worker per l'uso senza rete; correzioni sul foglio del curriculum salvate nel documento.
-6. **`deploy/LEGGIMI.md`**, la guida passo per passo per il server (già citata dagli script ma non ancora scritta), e la configurazione Apache per il **nome di dominio dedicato** (`deploy/apache-portale-vhost.conf`, citata ma non scritta).
-7. **`deploy/aggiorna.sh`** (piano §3 bis, da scrivere e provare): pubblicazione dal repository clonato sul server, con test prima di pubblicare, versione precedente da ripristinare, cartella di prova, registro delle pubblicazioni. Sostituisce il pacchetto caricato a mano con FileZilla (`deploy/prepara-siti.sh` resta come alternativa senza git).
-8. **Spostamento sul server** (ultimo, per decisione del docente): `apt install git` (con il collega) → installa-portale → clonare il repository in `/opt/portale/sorgente/` → `aggiorna.sh` (copia `server/`, `js/{dati,bilancio,cv,competenze}.js`, `diario/js/diario.js` e `portfolio/js/attivita.js` in `/opt/portale/app`, i siti in `gcatalfamo/`) → servizio → backup → Apache.
+6. ~~`deploy/LEGGIMI.md`~~ (fatta il 10/12). Resta la configurazione Apache per il **nome di dominio dedicato** (`deploy/apache-portale-vhost.conf`, citata ma non scritta).
+7. ~~`deploy/aggiorna.sh`~~ (fatto e provato il 10/12, tranne `--prova`; piano §3 bis): pubblicazione dal repository clonato sul server, con test prima di pubblicare, versione precedente da ripristinare, cartella di prova, registro delle pubblicazioni. Sostituisce il pacchetto caricato a mano con FileZilla (`deploy/prepara-siti.sh` resta come alternativa senza git).
+8. ~~Spostamento sul server~~ (fatto in prova, con dati finti, il 3–10/12: §3.0). Era: **Spostamento sul server** (ultimo, per decisione del docente): `apt install git` (con il collega) → installa-portale → clonare il repository in `/opt/portale/sorgente/` → `aggiorna.sh` (copia `server/`, `js/{dati,bilancio,cv,competenze}.js`, `diario/js/diario.js` e `portfolio/js/attivita.js` in `/opt/portale/app`, i siti in `gcatalfamo/`) → servizio → backup → Apache.
 9. Copia notturna nelle cartelle di rete degli studenti (piano §14 bis), dopo tutto il resto.
 
 ## 6. Decisioni ancora aperte

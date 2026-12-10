@@ -27,39 +27,60 @@ test('la mappa dipende dal percorso: 3+1 oppure quattro anni (solo Informatica I
   assert.equal(O.eQuadriennale({ indirizzo: 'informatica', anno: 'anno3' }), false);
   assert.equal(O.eQuadriennale({ indirizzo: 'elettrico', anno: 'anno1' }), false);
   const classico = O.mappa({ indirizzo: 'elettrico', anno: 'anno3' });
-  assert.deepEqual(classico.map((t) => t.id), ['anno1', 'anno2', 'qualifica', 'diploma', 'maturita']);
-  assert.deepEqual(classico.filter((t) => t.qui).map((t) => t.id), ['qualifica'], 'una sola tappa è «Sei qui»');
-  assert.deepEqual(classico.find((t) => t.id === 'qualifica').cambi, ['quarto', 'lavoro', 'apprendistato', 'scuola']);
+  assert.deepEqual(classico.map((t) => t.id), ['anno1', 'apprendistato', 'anno2', 'anno3', 'qualifica']);
+  const tutte = O.fermate(classico);
+  assert.deepEqual(tutte.filter((t) => t.qui).map((t) => t.id), ['anno3'], 'una sola fermata è «Sei qui»');
+  assert.deepEqual(new Set(tutte.map((t) => t.id)).size, tutte.length, 'nessun id doppio');
+  // Dopo la qualifica: fermarsi e lavorare, oppure il quarto anno
+  const qual = classico.find((t) => t.id === 'qualifica');
+  assert.deepEqual(qual.rami.map((r) => r.tappe[0].id), ['lavoro', 'anno4']);
+  // Dopo il diploma: lavoro, IFTS e poi ITS, quinto anno e maturità; dopo la maturità università o ITS
+  const diploma = tutte.find((t) => t.id === 'diploma');
+  assert.deepEqual(diploma.rami.map((r) => r.tappe.map((x) => x.id)), [['lavoro4'], ['ifts', 'its', 'its-universita'], ['quinto', 'maturita']]);
+  assert.deepEqual(tutte.find((t) => t.id === 'maturita').rami.map((r) => r.tappe[0].strada), ['universita', 'its']);
+  // L'apprendistato è una corsia durante il CFP e si dice che è un contratto di lavoro
+  const corsia = tutte.find((t) => t.id === 'apprendistato');
+  assert.equal(corsia.tipo, 'corsia'); assert.match(corsia.testo, /contratto di lavoro/); assert.match(O.strada('apprendistato').testo, /contratto di lavoro/);
+  // A ogni fine percorso c'è una domanda da fare ai docenti
+  tutte.filter((t) => t.tipo === 'traguardo').forEach((t) => assert.ok(t.domanda, t.id));
+  assert.match(O.DOCENTI, /docenti/);
+  // Nello schema su schermo largo ogni fermata ha un nome corto
+  tutte.forEach((t) => assert.ok(t.breve && t.breve.length <= 22, 'nome corto: ' + t.id));
+  // IFTS e ITS (anche dopo la maturità) hanno il link alla pagina della Regione con l'ultimo catalogo
+  assert.deepEqual(tutte.filter((t) => t.catalogo).map((t) => t.id), ['ifts', 'its', 'its-maturita']);
+  tutte.filter((t) => t.catalogo).forEach((t) => assert.match(t.catalogo.url, /^https:\/\/www\.regione\.lombardia\.it\//));
   const quad = O.mappa({ indirizzo: 'informatica', anno: 'anno2' });
   // DGR 2954/2024, All. B, punto 3: anche nel quadriennale di filiera la qualifica al terzo anno è garantita.
-  assert.deepEqual(quad.map((t) => t.id), ['anni', 'qualifica', 'diploma', 'maturita']);
+  assert.deepEqual(quad.map((t) => t.id), ['anni', 'apprendistato', 'anno3', 'qualifica']);
   assert.ok(quad[0].qui);
-  assert.deepEqual(quad.find((t) => t.id === 'qualifica').cambi, ['lavoro', 'apprendistato', 'scuola']);
+  assert.match(quad[3].testo, /quattro anni/);
   // Legge 99/2022, art. 1 c. 2: dal diploma professionale all'ITS si passa con il certificato IFTS.
-  [classico, quad].forEach((m) => assert.match(m.find((t) => t.id === 'diploma').testo, /IFTS/));
+  [classico, quad].forEach((m) => assert.match(O.fermate(m).find((t) => t.id === 'diploma').testo, /IFTS/));
   assert.match(O.strada('its').testo, /IFTS/);
   // Decreto 12550/2013, §4.6: crediti e anno di inserimento li decide la scuola che accoglie.
   assert.ok(!/riconoscono/.test(O.strada('scuola').testo) && /decide/.test(O.strada('scuola').testo));
-  assert.ok(!quad.some((t) => t.cambi.indexOf('quarto') !== -1), 'chi fa quattro anni non ha «il quarto anno» come scelta');
-  // Ogni strada citata nella mappa esiste
-  [classico, quad].forEach((m) => m.forEach((t) => t.cambi.forEach((id) => assert.ok(O.strada(id), id))));
+  assert.ok(!O.fermate(quad).some((t) => t.strada === 'quarto'), 'chi fa quattro anni non ha «il quarto anno» come scelta');
+  // Ogni strada segnabile sulla mappa esiste
+  [classico, quad].forEach((m) => O.fermate(m).forEach((t) => assert.ok(!t.strada || O.strada(t.strada), t.id)));
 });
 
-test('le note non promettono scorciatoie a chi non è nella filiera, e le strade cambiano con l\'anno', () => {
+test('le note non promettono scorciatoie a chi non è nella filiera, e le strade dipendono dal percorso', () => {
   assert.ok(!O.note({ indirizzo: 'elettrico', anno: 'anno3' }).some((n) => n.id === 'riforma'));
   const r = O.note({ indirizzo: 'informatica', anno: 'anno1' }).find((n) => n.id === 'riforma');
   // SETT 2025, par. III: in Lombardia l'accesso diretto a ITS ed Esame di Stato non rientra nella sperimentazione IeFP di filiera.
-  assert.ok(r && /Chiedi al docente/.test(r.testo) && /non vale ancora/.test(r.testo), 'la riforma non promette scorciatoie oggi non attive');
+  assert.ok(r && /Chiedi ai docenti/.test(r.testo) && /non vale ancora/.test(r.testo), 'la riforma non promette scorciatoie oggi non attive');
   // DGR 2954/2024, All. B, punto 6: passaggi in ingresso nei quadriennali fino al secondo anno.
   assert.ok(O.note({ indirizzo: 'informatica', anno: 'anno1' }).some((n) => n.id === 'passaggi4'));
   assert.ok(!O.note({ indirizzo: 'elettrico', anno: 'anno1' }).some((n) => n.id === 'passaggi4'));
-  assert.deepEqual(O.stradeDisponibili({ indirizzo: 'elettrico', anno: 'anno2' }).map((x) => x.id), ['quarto', 'lavoro', 'apprendistato', 'scuola', 'nonso']);
-  assert.deepEqual(O.stradeDisponibili({ indirizzo: 'estetica', anno: 'anno4' }).map((x) => x.id), ['lavoro', 'apprendistato', 'ifts', 'its', 'quinto', 'scuola', 'nonso']);
-  assert.ok(O.stradeDisponibili({}).length === O.STRADE.length, 'senza profilo si mostrano tutte');
+  assert.deepEqual(O.stradeDisponibili({ indirizzo: 'elettrico', anno: 'anno2' }).map((x) => x.id), ['apprendistato', 'lavoro', 'quarto', 'lavoro4', 'ifts', 'its', 'quinto', 'universita', 'nonso']);
+  assert.deepEqual(O.stradeDisponibili({ indirizzo: 'informatica', anno: 'anno1' }).map((x) => x.id), ['apprendistato', 'lavoro', 'lavoro4', 'ifts', 'its', 'quinto', 'universita', 'nonso']);
+  assert.deepEqual(O.stradeDisponibili({}).map((x) => x.id), O.stradeDisponibili({ indirizzo: 'estetica', anno: 'anno4' }).map((x) => x.id), 'senza profilo: la mappa 3+1');
+  // «scuola» non è più sulla mappa, ma i documenti già salvati restano validi
+  assert.deepEqual(O.normalizza({ uscita: { strade: [{ id: 'scuola', perche: 'x' }] } }).uscita.strade, [{ id: 'scuola', perche: 'x' }]);
 });
 
 test('avanzamento: stessa forma di bilancio e curriculum', () => {
-  assert.deepEqual(O.avanzamento(null), { stati: new Array(9).fill('vuota'), complete: 0, totale: 9 }, 'tre passi di «Racconto il CFP» e sei di «Che cosa faccio dopo»');
+  assert.deepEqual(O.avanzamento(null), { stati: new Array(9).fill('vuota'), complete: 0, totale: 9 }, 'tre passi di «Racconto il CFP» e sei di «Che cosa posso fare dopo»');
   const s = O.statoVuoto();
   s.profilo = { indirizzo: 'elettrico', anno: 'anno3' };
   s.uscita.piace = 'Mi piacciono i quadri'; s.uscita.attivita = ['a12345'];
@@ -67,7 +88,7 @@ test('avanzamento: stessa forma di bilancio e curriculum', () => {
   s.uscita.strade = [{ id: 'quarto', perche: 'Voglio il diploma' }];
   s.uscita.passi = [{ id: 'p1', cosa: 'Chiedere al docente', con: '', entro: '' }];
   const a = O.avanzamento(s);
-  assert.deepEqual([a.complete, a.totale], [6, 9], 'la parte «Che cosa faccio dopo» è tutta completa, l\'altra no');
+  assert.deepEqual([a.complete, a.totale], [6, 9], 'la parte «Che cosa posso fare dopo» è tutta completa, l\'altra no');
   s.uscita.strade = [{ id: 'nonso', perche: '' }];
   assert.equal(O.statoPasso(s, 'dove'), 'completa', '«Non lo so ancora» è una risposta valida');
   s.uscita.strade = [{ id: 'its', perche: '' }];
@@ -85,7 +106,7 @@ test('il promemoria legge il bilancio senza modificarlo', () => {
 });
 
 test('i testi della mappa sono corti e senza emoji (per chi legge con fatica)', () => {
-  const testi = [].concat(O.STRADE.map((s) => s.testo), O.mappa({ indirizzo: 'elettrico', anno: 'anno1' }).map((t) => t.testo), O.mappa({ indirizzo: 'informatica', anno: 'anno1' }).map((t) => t.testo),
+  const testi = [].concat(O.STRADE.map((s) => s.testo), O.fermate(O.mappa({ indirizzo: 'elettrico', anno: 'anno1' })).map((t) => t.testo), O.fermate(O.mappa({ indirizzo: 'informatica', anno: 'anno1' })).map((t) => t.testo),
     O.note({ indirizzo: 'informatica', anno: 'anno1' }).map((n) => n.testo));
   testi.forEach((t) => {
     assert.ok(t.length <= 220, 'troppo lungo: ' + t);
@@ -126,7 +147,7 @@ test('Racconto il CFP: le domande dei ragazzi, lo stato dei passi e le strade sc
   s.entrata.medie.pratica = 'A'; s.entrata.medie.prof = 'B';
   assert.equal(O.statoPasso(s, 'medie'), 'completa', 'bastano tre risposte');
   s.uscita.strade = [{ id: 'quarto', perche: '' }, { id: 'lavoro', perche: '' }];
-  assert.equal(O.fraseStrade(s), 'Dopo il CFP io penso di: Quarto anno, Lavorare.');
+  assert.equal(O.fraseStrade(s), 'Dopo il CFP io penso di: Quarto anno, Lavorare con la qualifica.');
   s.uscita.strade = [{ id: 'nonso', perche: '' }];
   assert.equal(O.fraseStrade(s), '');
   assert.deepEqual(O.PARTI.map((p) => p.id), ['entrata', 'uscita']);

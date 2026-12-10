@@ -1,4 +1,4 @@
-/* Orientamento — interfaccia della parte «Cosa faccio dopo».
+/* Orientamento — interfaccia delle due parti: «Racconto il CFP» e «Che cosa posso fare dopo».
    Costruisce il DOM con nodi e textContent: i testi dello studente non sono mai interpretati come HTML. */
 (function () {
   'use strict';
@@ -91,6 +91,11 @@
     timerSalva = setTimeout(scriviArchivio, 500);
     aggiornaIndice();
   }
+  $('chiudi-fermata').addEventListener('click', function () { $('dialogo-fermata').close(); });
+  $('dialogo-fermata').addEventListener('close', function () {
+    const id = fermataAperta && fermataAperta.id; fermataAperta = null;
+    if (id && $('schema-' + id)) $('schema-' + id).focus();
+  });
   window.addEventListener('pagehide', function () { if (timerSalva) { clearTimeout(timerSalva); scriviArchivio(); } });
 
   // ---------- Quello che c'è negli altri percorsi (solo lettura) ----------
@@ -255,7 +260,7 @@
           const v = (E().medie.dopo || '').trim();
           E().medie.dopo = (v ? v + '\n' : '') + O.fraseStrade(stato);
           modificato(); ridisegna(id);
-        } }, 'Usa le strade che hai scelto in «Cosa faccio dopo»') : null;
+        } }, 'Usa le strade che hai segnato in «Che cosa posso fare dopo»') : null;
       return h('div', { class: 'campo-con-aiuto' }, campo({ id: id, etichetta: m.domanda, suggerimento: 'Per esempio: ' + m.esempio, area: true, valore: E().medie[m.id], aggiorna: function (v) { E().medie[m.id] = v; } }), aiuto);
     });
     return [testa(meta(1), 'Le domande dei ragazzi'), corpo(intro, risposta)];
@@ -294,32 +299,130 @@
         h('ul', { class: 'voci' }, domande.map(function (m) { return voce(m.domanda, E().medie[m.id]); }))) : null);
   }
 
-  // ---------- 01 La strada ----------
+  // ---------- 01 La mappa ----------
   function schermataStrada() {
     const p = stato.profilo;
     if (!p.indirizzo && !p.anno) { const x = profiloProposto(); p.indirizzo = x.indirizzo; p.anno = x.anno; if (p.indirizzo || p.anno) modificato(); }
-    const intro = [h('p', { text: 'Ecco la strada del CFP e i punti in cui puoi cambiare.' })];
+    const intro = [h('p', { text: 'Ecco la mappa dei percorsi: dal CFP al lavoro, all\'ITS Academy o all\'università.' }),
+      h('p', { text: 'Segui la linea. Dove si divide, puoi scegliere. Alla fine di ogni percorso trovi a chi chiedere.' })];
     const risposta = [
       h('div', { class: 'coppia' },
         selezione({ id: 'f-indirizzo', etichetta: 'Che indirizzo fai?', opzioni: O.INDIRIZZI, valore: p.indirizzo, aggiorna: function (v) { p.indirizzo = v; modificato(); ridisegna('f-indirizzo'); } }),
         selezione({ id: 'f-anno', etichetta: 'In che anno sei?', opzioni: O.ANNI, valore: p.anno, aggiorna: function (v) { p.anno = v; modificato(); ridisegna('f-anno'); } })),
       p.indirizzo && p.anno
-        ? [h('p', { class: 'meta', text: O.eQuadriennale(p) ? 'Il tuo percorso dura 4 anni.' : 'Il tuo percorso: 3 anni + il quarto anno.' }), mappa(p), noteMappa(p)]
-        : h('p', { class: 'vuoto', text: 'Scegli indirizzo e anno: vedi la tua strada.' })
+        ? h('p', { class: 'meta', text: O.eQuadriennale(p) ? 'Il tuo percorso dura 4 anni (filiera 4+2).' : 'Il tuo percorso: 3 anni, poi il 4° anno se vuoi.' })
+        : h('p', { class: 'vuoto', text: 'Scegli indirizzo e anno: sulla mappa vedi dove sei.' }),
+      disegnaMappa(p, false), noteMappa(p)
     ];
-    return [testa(meta(0), 'La strada'), corpo(intro, risposta)];
+    return [testa(meta(0), 'La mappa'), corpo(intro, risposta)];
   }
-  function mappa(p) {
-    return h('ol', { class: 'strada', 'aria-label': 'La strada del CFP' }, O.mappa(p).map(function (t) {
-      return h('li', { class: 'strada__tappa' + (t.qui ? ' strada__tappa--qui' : '') + (t.facoltativa ? ' strada__tappa--facoltativa' : '') },
-        h('span', { class: 'strada__segno', 'aria-hidden': 'true' }),
-        h('div', { class: 'strada__corpo' },
-          h('h3', { class: 'strada__titolo' }, t.titolo, t.qui ? h('span', { class: 'strada__qui', text: 'Sei qui' }) : null),
-          h('p', { text: t.testo }),
-          t.cambi.length ? h('div', { class: 'strada__cambi' },
-            h('p', { class: 'meta', text: 'Qui puoi anche:' }),
-            h('ul', null, t.cambi.map(function (id) { const st = O.strada(id); return h('li', null, h('strong', { text: st.titolo + ': ' }), st.testo); }))) : null));
-    }));
+
+  // La mappa come una linea della metropolitana (sistema dei cerchi).
+  // Schermo stretto: una linea lunga con le schede aperte; dove la strada si divide, ogni ramo parte con un tratto orizzontale e un cartello.
+  // Schermo largo: uno schema; la linea scende, i rami partono verso destra, ogni fermata mostra il nome e si apre in una finestra.
+  // Con «scegli» ogni fermata con una strada ha «Mi interessa».
+  const largo = window.matchMedia ? window.matchMedia('(min-width: 900px)') : { matches: false };
+  if (largo.addEventListener) largo.addEventListener('change', function () { if (vista) { if ($('dialogo-fermata').open) $('dialogo-fermata').close(); ridisegna(); } });
+  function disegnaMappa(p, scegli) {
+    return largo.matches ? schema(p, scegli) : h('div', { class: 'mappa' }, linea(O.mappa(p), scegli, 'La mappa dei percorsi'));
+  }
+  function linea(nodi, scegli, etichetta) {
+    return h('ol', { class: 'mappa__linea', 'aria-label': etichetta }, nodi.map(function (n) { return fermataMappa(n, scegli); }));
+  }
+  const ETICHETTA_TIPO = { corsia: 'Corsia parallela', traguardo: 'Fine di un percorso', meta: 'Arrivo' };
+  function segnataStrada(n) { return !!n.strada && stato.uscita.strade.some(function (x) { return x.id === n.strada; }); }
+  // Il contenuto di una fermata: nella scheda della linea lunga e nella finestra dello schema.
+  function contenutoFermata(n, scegli, finestra) {
+    const segnata = segnataStrada(n);
+    return [
+      ETICHETTA_TIPO[n.tipo] ? h('p', { class: 'meta mappa__tipo', text: ETICHETTA_TIPO[n.tipo] }) : null,
+      h(finestra ? 'h2' : 'h3', { class: 'mappa__titolo', id: finestra ? 'fermata-titolo' : null }, n.titolo,
+        n.qui ? h('span', { class: 'strada__qui', text: 'Sei qui' }) : null,
+        segnata && !scegli ? h('span', { class: 'mappa__segnata', text: 'Ti interessa' }) : null),
+      h('p', { text: n.testo }),
+      n.catalogo ? h('p', { class: 'mappa__catalogo' },
+        h('a', { class: 'pulsante pulsante--secondario pulsante--piccolo', href: n.catalogo.url, target: '_blank', rel: 'noopener noreferrer' }, n.catalogo.testo),
+        h('span', { class: 'meta', text: 'Si apre il sito della Regione Lombardia. Il catalogo più recente è in fondo alla pagina.' })) : null,
+      n.tipo === 'traguardo' || n.tipo === 'corsia' ? chiediDocenti(n) : null,
+      scegli && n.strada ? bottoneScelta(n, segnata) : null];
+  }
+  function fermataMappa(n, scegli) {
+    return h('li', { class: 'mappa__tappa mappa__tappa--' + n.tipo + (n.qui ? ' mappa__tappa--qui' : '') + (segnataStrada(n) ? ' mappa__tappa--segnata' : '') + (n.rami.length ? ' mappa__tappa--bivio' : '') },
+      h('div', { class: 'mappa__fermata' },
+        h('span', { class: 'mappa__segno', 'aria-hidden': 'true' }),
+        h('div', { class: 'mappa__corpo' }, contenutoFermata(n, scegli, false))),
+      n.rami.length ? h('ul', { class: 'mappa__rami', 'aria-label': 'Le strade dopo «' + n.titolo + '»' }, n.rami.map(function (r) {
+        return h('li', { class: 'mappa__ramo' }, h('p', { class: 'mappa__cartello', text: r.titolo }), linea(r.tappe, scegli, r.titolo));
+      })) : null);
+  }
+
+  // ---------- Lo schema (schermo largo) ----------
+  const TIPO_SCHEMA = { corsia: 'Contratto di lavoro', traguardo: 'Titolo di studio', meta: 'Arrivo' };
+  let fermataAperta = null; // { id, scegli } della fermata aperta nella finestra
+  function schema(p, scegli) {
+    return h('div', { class: 'schema' },
+      h('p', { class: 'meta schema__aiuto', text: scegli ? 'Clicca una fermata per leggere che cos\'è e segnarla con «Mi interessa».' : 'Clicca una fermata per leggere che cos\'è e a chi chiedere.' }),
+      lineaSchema(O.mappa(p), scegli, 'La mappa dei percorsi'));
+  }
+  function lineaSchema(nodi, scegli, etichetta) {
+    return h('ol', { class: 'schema__linea', 'aria-label': etichetta }, nodi.map(function (n) { return tappaSchema(n, scegli); }));
+  }
+  function tappaSchema(n, scegli) {
+    const segnata = segnataStrada(n);
+    return h('li', { class: 'schema__tappa schema__tappa--' + n.tipo + (n.qui ? ' schema__tappa--qui' : '') + (segnata ? ' schema__tappa--segnata' : '') + (n.rami.length ? ' schema__tappa--bivio' : '') },
+      h('div', { class: 'schema__fermata' },
+        h('button', { type: 'button', id: 'schema-' + n.id, class: 'schema__nodo', 'aria-haspopup': 'dialog', onclick: function () { apriFermata(n.id, scegli); } },
+          h('span', { class: 'schema__segno', 'aria-hidden': 'true' }),
+          h('span', { class: 'schema__testo' },
+            h('span', { class: 'schema__nome', text: n.breve }),
+            TIPO_SCHEMA[n.tipo] ? h('span', { class: 'schema__tipo', text: TIPO_SCHEMA[n.tipo] }) : null,
+            n.qui ? h('span', { class: 'strada__qui', text: 'Sei qui' }) : null,
+            segnata ? h('span', { class: 'mappa__segnata', text: 'Ti interessa' }) : null))),
+      n.rami.length ? h('ul', { class: 'schema__rami', 'aria-label': 'Le strade dopo «' + n.titolo + '»' }, n.rami.map(function (r) {
+        return h('li', { class: 'schema__ramo' },
+          r.titolo !== r.tappe[0].breve ? h('span', { class: 'schema__cartello', text: r.titolo }) : null,
+          lineaSchema(r.tappe, scegli, r.titolo));
+      })) : null);
+  }
+  function apriFermata(id, scegli) {
+    fermataAperta = { id: id, scegli: scegli };
+    riempiFermata();
+    $('dialogo-fermata').showModal();
+    const t = $('fermata-titolo'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); }
+  }
+  function riempiFermata() {
+    const n = fermataAperta && O.fermate(O.mappa(stato.profilo)).find(function (x) { return x.id === fermataAperta.id; });
+    const el = $('fermata-contenuto'); el.textContent = '';
+    if (n) aggiungi(el, h('div', { class: 'mappa__corpo mappa__corpo--finestra' }, contenutoFermata(n, fermataAperta.scegli, true)));
+  }
+
+  // A ogni fine percorso: a chi chiedere, una domanda d'esempio e il modo di metterla tra i prossimi passi.
+  function chiediDocenti(n) {
+    const u = stato.uscita;
+    const cosa = n.domanda ? 'Chiedere ai docenti: «' + n.domanda + '»' : '';
+    const gia = cosa && u.passi.some(function (x) { return x.cosa.trim() === cosa; });
+    const id = 'f-chiedi-' + n.id;
+    return h('div', { class: 'mappa__docenti' },
+      h('p', { class: 'mappa__docenti-titolo', text: O.DOCENTI }),
+      n.domanda ? h('p', { text: 'Per esempio: «' + n.domanda + '»' }) : null,
+      !cosa ? null : gia ? h('p', { class: 'meta', text: 'È tra i tuoi prossimi passi.' })
+        : u.passi.length < O.MAX_PASSI ? h('button', { type: 'button', id: id, class: 'pulsante pulsante--testo', onclick: function () {
+          const passo = O.passoVuoto(); passo.cosa = cosa; passo.con = 'I docenti';
+          u.passi.push(passo); modificato(); ridisegna(id);
+        } }, 'Aggiungi ai miei prossimi passi') : null);
+  }
+  function bottoneScelta(n, segnata) {
+    const u = stato.uscita;
+    const id = 'f-scegli-' + n.id;
+    return h('button', { type: 'button', id: id, class: 'pulsante pulsante--piccolo' + (segnata ? '' : ' pulsante--secondario'), 'aria-pressed': segnata ? 'true' : 'false', onclick: function () {
+      if (segnata) u.strade = u.strade.filter(function (x) { return x.id !== n.strada; });
+      else {
+        u.strade = u.strade.filter(function (x) { return x.id !== 'nonso'; });
+        if (u.strade.length >= O.MAX_STRADE) { avvisa('Puoi segnarne ' + O.MAX_STRADE + '. Togline una per segnarne un\'altra.'); return; }
+        u.strade.push({ id: n.strada, perche: '' });
+      }
+      modificato(); ridisegna(id);
+    } }, segnata ? 'Segnata: togli' : 'Mi interessa');
   }
   function noteMappa(p) {
     return h('ul', { class: 'note-strada' }, O.note(p).map(function (n) { return h('li', { class: 'nota', text: n.testo }); }));
@@ -371,29 +474,22 @@
   }
 
   // ---------- 04 Dove vorrei andare ----------
+  // Niente menu da selezionare: lo studente segna le strade direttamente sulla mappa.
   function schermataDove() {
     const u = stato.uscita;
-    const disponibili = O.stradeDisponibili(stato.profilo);
-    const scelta = function (id) { return u.strade.find(function (x) { return x.id === id; }); };
-    const intro = [h('p', { text: 'Scegli fino a ' + O.MAX_STRADE + ' strade che ti interessano. Puoi cambiare idea quando vuoi.' })];
+    const p = stato.profilo;
+    const nonso = u.strade.some(function (x) { return x.id === 'nonso'; });
+    const scelte = u.strade.filter(function (x) { return x.id !== 'nonso'; });
+    const intro = [h('p', { text: 'Sulla mappa, premi «Mi interessa» sulle strade che vorresti fare. Al massimo ' + O.MAX_STRADE + '. Puoi cambiare idea quando vuoi.' }),
+      scelte.length ? h('p', { class: 'meta', text: 'Hai segnato: ' + scelte.map(function (x) { return O.strada(x.id).titolo; }).join(', ') + '. Sotto la mappa scrivi perché.' }) : null];
     const risposta = [
-      h('fieldset', { class: 'campo' },
-        h('legend', { text: 'Quali strade ti interessano?' }),
-        h('div', { class: 'scelte scelte--carte' }, disponibili.map(function (st) {
-          const id = 'f-strada-' + st.id;
-          return h('label', { class: 'scelta scelta--carta', for: id },
-            h('input', { type: 'checkbox', id: id, checked: !!scelta(st.id), onchange: function (e) {
-              if (e.target.checked) {
-                if (st.id === 'nonso') u.strade = [];
-                else u.strade = u.strade.filter(function (x) { return x.id !== 'nonso'; });
-                if (u.strade.length >= O.MAX_STRADE) { e.target.checked = false; avvisa('Puoi sceglierne ' + O.MAX_STRADE + '. Togline una per sceglierne un\'altra.'); return; }
-                u.strade.push({ id: st.id, perche: '' });
-              } else u.strade = u.strade.filter(function (x) { return x.id !== st.id; });
-              modificato(); ridisegna(id);
-            } }),
-            h('span', null, h('b', { class: 'scelta__blocco' }, h('strong', { text: st.titolo }), h('small', { text: st.testo }))));
-        }))),
-      u.strade.filter(function (x) { return x.id !== 'nonso'; }).map(function (x) {
+      disegnaMappa(p, true),
+      h('div', { class: 'home__azioni' }, h('button', { type: 'button', id: 'f-nonso', class: 'pulsante pulsante--secondario', 'aria-pressed': nonso ? 'true' : 'false', onclick: function () {
+        const applica = function () { u.strade = nonso ? [] : [{ id: 'nonso', perche: '' }]; modificato(); ridisegna('f-nonso'); };
+        if (!nonso && scelte.length) chiedi('Togliere le strade che hai segnato?', 'Togli', applica); else applica();
+      } }, nonso ? 'Non lo so ancora: togli' : 'Non lo so ancora')),
+      nonso ? h('p', { class: 'nota', text: O.strada('nonso').testo }) : null,
+      scelte.map(function (x) {
         const st = O.strada(x.id);
         return campo({ id: 'f-perche-' + x.id, etichetta: 'Perché ti interessa «' + st.titolo + '»?', area: true, valore: x.perche, aggiorna: function (v) { x.perche = v; } });
       })
@@ -444,7 +540,7 @@
     };
     return h('article', { class: 'dossier', 'aria-label': 'Il tuo foglio di orientamento' },
       h('header', { class: 'dossier__testa' },
-        h('p', { class: 'meta', text: 'Orientamento · Che cosa faccio dopo' }),
+        h('p', { class: 'meta', text: 'Orientamento · Che cosa posso fare dopo' }),
         h('p', { class: 'dossier__titolo', text: sess && sess.profilo ? sess.profilo.nome + (sess.profilo.cognome ? ' ' + sess.profilo.cognome : '') : 'Il mio orientamento' }),
         intestazione ? h('p', { class: 'meta', text: intestazione }) : null),
       parte('Che cosa mi piace', [
@@ -488,6 +584,7 @@
     }
     aggiornaTestata(); aggiornaIndice();
     principale.querySelectorAll('textarea').forEach(adattaAltezza);
+    if (fermataAperta && $('dialogo-fermata').open) riempiFermata();
   }
 
   // ---------- Copia, stampa, cancellazione ----------

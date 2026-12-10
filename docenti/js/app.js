@@ -533,7 +533,7 @@
 
   // Lettura in memoria, non nel localStorage. Il CV mostra solo la parte formativa/professionale.
   const ETICHETTE = { capire: 'Capire', fare: 'Fare', collaborare: 'Collaborare', verificare: 'Verificare', spiegare: 'Spiegare', migliorare: 'Migliorare', id: 'Scelta', anni: 'Il percorso', esperienze: 'Esperienze', sofare: 'Situazioni comuni', regionali: 'Competenze regionali', sguardo: 'Sguardo critico',
-    attivita: 'Attività', tirocini: 'Tirocini', settimane: 'Settimane', entrata: 'Racconto il CFP', uscita: 'Che cosa faccio dopo',
+    attivita: 'Attività', tirocini: 'Tirocini', settimane: 'Settimane', entrata: 'Racconto il CFP', uscita: 'Che cosa posso fare dopo',
     fatto: 'Che cosa ha fatto', imparato: 'Che cosa ha imparato', difficolta: 'Difficoltà', aiuto: 'Aiuto', livello: 'Livello dichiarato', esempio: 'Esempio',
     prova: 'Prova', azione: 'Azione', quando: 'Periodo', contesto: 'Contesto', nota: 'Nota', come: 'Come', anno1: 'I anno', anno2: 'II anno', anno3: 'III anno', anno4: 'IV anno',
     formazione: 'Formazione', lavoro: 'Esperienze lavorative', profilo: 'Profilo professionale', occupazione: 'Lavoro cercato', competenze: 'Competenze',

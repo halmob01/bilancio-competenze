@@ -73,9 +73,13 @@ controlli() {
   echo "Controlli"
   if [ -r /etc/debian_version ]; then ok "Debian $(cat /etc/debian_version)"; else nota "non sembra Debian: proseguo, ma è da verificare"; fi
   ok "processore $ARCH"
-  for c in curl tar xz sha256sum useradd runuser; do
+  for c in tar xz sha256sum useradd runuser; do
     command -v "$c" >/dev/null 2>&1 && ok "comando $c presente" || ferma "manca il comando $c"
   done
+  # Per scaricare basta uno dei due (sul server della scuola c'è solo wget).
+  if command -v curl >/dev/null 2>&1; then ok "comando curl presente"
+  elif command -v wget >/dev/null 2>&1; then ok "comando wget presente (curl assente: uso wget)"
+  else ferma "manca un comando per scaricare (curl o wget)"; fi
   local liberi; liberi=$(df -Pm /opt | awk 'NR==2 {print $4}')
   [ "$liberi" -gt 500 ] && ok "spazio in /opt: ${liberi} MB liberi" || ferma "meno di 500 MB liberi in /opt"
   if ! command -v ss >/dev/null 2>&1; then nota "comando ss assente: non posso controllare la porta $PORTA"
@@ -95,7 +99,12 @@ scarica_node() {
   local tmp; tmp=$(mktemp -d)
   TMP_DA_TOGLIERE="$tmp"
   echo "  Scarico $NODE_FILE da nodejs.org..."
-  curl -fsSL --proto '=https' --retry 3 -o "$tmp/$NODE_FILE" "https://nodejs.org/dist/$NODE_VERSIONE/$NODE_FILE"
+  local url="https://nodejs.org/dist/$NODE_VERSIONE/$NODE_FILE"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --proto '=https' --retry 3 -o "$tmp/$NODE_FILE" "$url"
+  else
+    wget -q --https-only --tries=3 -O "$tmp/$NODE_FILE" "$url"
+  fi
   echo "${NODE_SHA256[$ARCH]}  $tmp/$NODE_FILE" | sha256sum -c --quiet - || ferma "l'impronta del file non corrisponde: NON installo"
   ok "impronta del file verificata"
   mkdir -p "$NODE_DIR"

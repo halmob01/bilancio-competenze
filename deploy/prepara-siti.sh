@@ -9,9 +9,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DIST="dist"
-# Cartella dei siti nell'indirizzo (la stessa di PORTALE_PERCORSO sul server).
+# Variabili facoltative (le usa deploy/aggiorna.sh):
+#   PORTALE_DIST      dove creare siti/ (predefinito: dist)
+#   PORTALE_PERCORSO  cartella dei siti nell'indirizzo, la stessa del server (predefinito: /gcatalfamo/)
+#   PORTALE_URL_API   indirizzo dell'API scritto in js/config.js; vuoto = siti senza server, lavoro solo
+#                     sul dispositivo (predefinito: PORTALE_PERCORSO + api/)
+#   PORTALE_COMMIT    commit da scrivere in versione.txt quando non c'è git (predefinito: git rev-parse)
+#   PORTALE_SOLO_CARTELLA=1  non crea il .tar.gz
+DIST="${PORTALE_DIST:-dist}"
 PERCORSO="${PORTALE_PERCORSO:-/gcatalfamo/}"
+URL_API="${PORTALE_URL_API-${PERCORSO}api/}"
 rm -rf "$DIST/siti"
 mkdir -p "$DIST/siti"
 
@@ -22,17 +29,22 @@ cat > "$DIST/siti/js/config.js" <<EOF
 /* Configurazione dei siti sul server della scuola.
    urlInvio: vuoto, il Foglio Google non si usa più (il pulsante «Invia al docente» non compare). */
 window.BC_CONFIG = {
-  urlApi: '${PERCORSO}api/',
+  urlApi: '${URL_API}',
   urlInvio: ''
 };
 EOF
 
-COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "sconosciuto")
+COMMIT="${PORTALE_COMMIT:-$(git rev-parse --short HEAD 2>/dev/null || echo "sconosciuto")}"
 DATA=$(date +%Y-%m-%d)
 echo "$DATA $COMMIT" > "$DIST/siti/versione.txt"
 
 find "$DIST/siti" -type d -exec chmod 755 {} +
 find "$DIST/siti" -type f -exec chmod 644 {} +
+
+if [ "${PORTALE_SOLO_CARTELLA:-0}" = 1 ]; then
+  echo "Siti pronti in $DIST/siti ($(find "$DIST/siti" -type f | wc -l) file)"
+  exit 0
+fi
 
 PACCHETTO="$DIST/siti-$DATA-$COMMIT.tar.gz"
 tar -czf "$PACCHETTO" -C "$DIST/siti" --owner=0 --group=0 .

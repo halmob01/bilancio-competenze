@@ -43,5 +43,7 @@ jobs:
           for f in server/*.js; do node --check "$f"; done
           bash -n deploy/installa-portale.sh
           bash -n deploy/prepara-siti.sh
+          bash -n deploy/aggiorna.sh
+          node --check deploy/elenco-programma.cjs
       - name: Test logica e contenuti
         run: node --test tests/*.test.cjs

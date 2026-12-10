@@ -68,6 +68,10 @@ chiedi() {
 registra() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$REGISTRO"; }
 
 [ "$(id -u)" = 0 ] || ferma "Serve sudo: sudo $0"
+# Si lavora da / : con sudo la cartella corrente è la home di chi lo lancia, che gli utenti portale e
+# sviluppatore possono non poter leggere (Node vi cerca un package.json e si ferma).
+QUESTO_SCRIPT="$(readlink -f "$0")"
+cd /
 case "$RAMO" in -*|*..*|*[!A-Za-z0-9._/-]*) ferma "nome di ramo non valido: $RAMO" ;; esac
 
 # Un aggiornamento alla volta.
@@ -298,8 +302,8 @@ aggiorna() {
 
   if controlla_servizio; then
     registra "aggiornamento $RAMO $CORTO ok"
-    if ! cmp -s "$LAVORO/src/deploy/aggiorna.sh" "$0"; then
-      nota "deploy/aggiorna.sh è cambiato: per usarlo  sudo install -m 755 $SORGENTE/deploy/aggiorna.sh $0"
+    if ! cmp -s "$LAVORO/src/deploy/aggiorna.sh" "$QUESTO_SCRIPT"; then
+      nota "deploy/aggiorna.sh è cambiato: per usarlo  sudo install -m 755 $SORGENTE/deploy/aggiorna.sh $QUESTO_SCRIPT"
     fi
     ok "pubblicato $CORTO"
   else
